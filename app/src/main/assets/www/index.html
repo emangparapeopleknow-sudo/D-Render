@@ -1,0 +1,621 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>D-Render v0.2</title>
+<style>
+  :root {
+    --bg: #0d0f14; --card: #161a23; --line: #262c3a;
+    --text: #eef1f6; --muted: #9aa3b2; --accent: #ff5b36;
+    --ok: #2ecc71; --ps3: #3b82f6;
+  }
+  * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+  body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 72px; }
+  header {
+    position: sticky; top: 0; z-index: 10; background: #0d0f14ee;
+    border-bottom: 1px solid var(--line); padding: 12px 14px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  header h1 { margin: 0; font-size: 16px; }
+  .coin {
+    background: #1f2430; border: 1px solid #394154; color: #ffd166;
+    padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  }
+  main { padding: 12px; max-width: 720px; margin: 0 auto; }
+  .card {
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: 14px; padding: 13px; margin-bottom: 12px;
+  }
+  .card h2 { margin: 0 0 10px; font-size: 14px; color: #fff; }
+  label { display: block; font-size: 12px; color: var(--muted); margin: 8px 0 4px; }
+  input, textarea, select {
+    width: 100%; background: #0f131b; color: var(--text);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px;
+    font-size: 13px; outline: none;
+  }
+  textarea { min-height: 74px; resize: vertical; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+  .chip {
+    background: #202634; border: 1px solid var(--line); color: var(--text);
+    padding: 6px 10px; border-radius: 999px; font-size: 12px; cursor: pointer;
+  }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  .tier {
+    border: 1px solid var(--line); border-radius: 12px; padding: 10px;
+    background: #10141d; margin-bottom: 8px; cursor: pointer;
+  }
+  .tier.active { border-color: var(--accent); background: #1d1717; }
+  .tier.ps3.active { border-color: var(--ps3); background: #141c2b; }
+  .tier-top { display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 700; }
+  .price { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: #262c3a; color: #ffd166; }
+  .price.free { color: #2ecc71; }
+  .btn {
+    width: 100%; padding: 12px; border: 0; border-radius: 11px;
+    font-weight: 700; font-size: 13px; cursor: pointer; margin-top: 8px;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-ps3 { background: var(--ps3); color: #fff; }
+  .btn-ok { background: var(--ok); color: #071b10; }
+  .btn-ghost { background: #222836; color: var(--text); border: 1px solid var(--line); }
+  .row { display: flex; gap: 8px; }
+  .row > * { flex: 1; }
+  .tab { display: none; }
+  .tab.active { display: block; }
+  nav {
+    position: fixed; bottom: 0; left: 0; right: 0; height: 60px;
+    background: #10141c; border-top: 1px solid var(--line); display: flex; z-index: 20;
+  }
+  nav button {
+    flex: 1; background: none; border: 0; color: var(--muted);
+    font-size: 12px; font-weight: 600; cursor: pointer;
+  }
+  nav button.active { color: var(--accent); }
+  iframe#previewFrame {
+    width: 100%; height: 390px; border: 1px solid var(--line);
+    border-radius: 12px; background: #000;
+  }
+  .progress-wrap { background: #0f131b; border-radius: 8px; overflow: hidden; height: 10px; margin: 8px 0; }
+  .progress-bar { height: 100%; width: 0%; background: var(--accent); transition: width 0.25s; }
+  .small { font-size: 11px; color: var(--muted); line-height: 1.45; }
+  .face-row { display: flex; gap: 10px; align-items: center; margin-top: 6px; }
+  .face-prev {
+    width: 56px; height: 56px; border-radius: 10px; border: 1px solid var(--line);
+    background: #0f131b; image-rendering: pixelated; object-fit: cover;
+  }
+  .modal-bg {
+    position: fixed; inset: 0; background: #000a; display: none;
+    align-items: center; justify-content: center; z-index: 50; padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; width: 100%; max-width: 380px; }
+  .modal h3 { margin: 0 0 8px; font-size: 15px; }
+  .file-item { padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 12px; display: flex; justify-content: space-between; align-items: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>D-Render <span style="font-size:11px;color:#9aa3b2">v0.2</span></h1>
+  <div class="coin" id="coinBadge">10.000 Koin</div>
+</header>
+
+<main>
+  <!-- TAB 1: BUAT GAME -->
+  <section id="tabCreate" class="tab active">
+    <div class="card">
+      <h2>1. Pilih Kualitas Grafik</h2>
+      <div class="tier active" id="tierPs1" onclick="selectTier('ps1_photobash')">
+        <div class="tier-top"><span>PS1 Photo-Bashed Lokal</span><span class="price free">0 Koin</span></div>
+        <div class="small">Model low-poly kaku + foto wajah asli di-pixelate, tembok semen, toren air oranye & langit senja pecah. Ringan & viral!</div>
+      </div>
+      <div class="tier ps3" id="tierPs3" onclick="selectTier('ps3_semi')">
+        <div class="tier-top"><span>Semi-Realistis (PS3 Style)</span><span class="price">150 Koin</span></div>
+        <div class="small">Agak berat tapi kualitas tajam: resolusi lebih tinggi, pencahayaan dinamis, shading halus & kabut atmosferik.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2. Foto Wajah / Tekstur NPC (Opsional)</h2>
+      <div class="small">Upload foto dari galeri HP — otomatis dikecilkan & di-pixelate untuk ditempel ke wajah NPC di game PS1 Photo-Bashed!</div>
+      <div class="face-row">
+        <img id="facePreview" class="face-prev" alt="" />
+        <div style="flex:1">
+          <input type="file" id="faceInput" accept="image/*" style="padding:7px" />
+          <button class="chip" style="margin-top:6px" onclick="clearFace()">Hapus Foto</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>3. Genre, Cerita & Kontrol</h2>
+      <div class="chips" id="genreChips">
+        <span class="chip active" data-g="Horor Lokal">Horor Lokal</span>
+        <span class="chip" data-g="Simulator Warung">Simulator Warung</span>
+        <span class="chip" data-g="Ojol Malam">Ojol Malam</span>
+        <span class="chip" data-g="Survival Kosan">Survival Kosan</span>
+        <span class="chip" data-g="Komedi Absurd">Komedi Absurd</span>
+        <span class="chip" data-g="Custom">Custom</span>
+      </div>
+      <input id="customGenre" placeholder="Genre custom..." style="display:none;margin-top:6px" />
+      <label>Judul Game</label>
+      <input id="gameTitle" value="Gang Senja Toren Oranye" />
+      <div class="chips" style="margin-top:8px">
+        <span class="chip" onclick="applyPreset('gang')">Contoh Gang Senja</span>
+        <span class="chip" onclick="applyPreset('warung')">Contoh Warung</span>
+        <span class="chip" onclick="applyPreset('ojol')">Contoh Ojol</span>
+      </div>
+      <label>Jalan Cerita</label>
+      <textarea id="gameStory">Sore menjelang magrib di gang beton berkawat berduri. Di ujung jalan berdiri NPC berbaju merah menatapmu di bawah kabel listrik dan toren air oranye.</textarea>
+      <label>Naskah Game (Dialog / Cutscene / Ending)</label>
+      <textarea id="gameScript" placeholder="Contoh:&#10;[INTRO] Suara jangkrik & lampu gang berkedip.&#10;[NPC] 'Mas, mau beli apa malam-malam gini?'&#10;[TWIST] Saat senter dimatikan, NPC berubah posisi.&#10;[ENDING] Lari ke ujung gang sebelum jam 03.00.">[INTRO] Suara jangkrik di gang sempit menjelang magrib.
+[NPC] "Mau lewat sini, Mas? Hati-hati lampu ujung mati."
+[TWIST] Saat senter dimatikan, NPC baju merah makin mendekat.
+[ENDING] Capai ujung gang atau tekan tombol lampu untuk bertahan.</textarea>
+      <button class="btn btn-ghost" onclick="generateScriptByAi()">Minta AI Buatkan Naskah (BYOK)</button>
+      <label>Cara Bermain & Kontrol</label>
+      <textarea id="gameControls">D-pad sentuh di kiri untuk maju/mundur/belok. Tombol SENTER / LAMPU untuk ubah pencahayaan.</textarea>
+    </div>
+
+    <div class="card">
+      <h2>4. Render & Optimisasi Baterai</h2>
+      <button class="btn btn-primary" onclick="openRenderModal()">Buat Game & Pilih Mode Render</button>
+      <button class="btn btn-ghost" onclick="loadDemoGame()">Coba Demo Gang Senja (Offline · 0 Koin)</button>
+      <button class="btn btn-ghost" onclick="requestBattery()">Matikan Optimisasi Baterai (Anti-Kill)</button>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="small" id="statusText">Siap. Berjalan di latar belakang dengan notifikasi progres.</div>
+    </div>
+  </section>
+
+  <!-- TAB 2: PREVIEW -->
+  <section id="tabPreview" class="tab">
+    <div class="card">
+      <h2>Live Game Preview (System WebView)</h2>
+      <iframe id="previewFrame" sandbox="allow-scripts allow-same-origin"></iframe>
+      <div id="errBox" class="small" style="color:#ff8080;margin-top:6px;display:none"></div>
+      <div class="row">
+        <button class="btn btn-ok" onclick="loadDemoGame()">Reload Demo</button>
+        <button class="btn btn-primary" onclick="startAiAudit()">AI Audit (2.000 Koin)</button>
+      </div>
+      <button class="btn btn-ghost" onclick="downloadHtml()">Export index.html</button>
+    </div>
+  </section>
+
+  <!-- TAB 3: FILE -->
+  <section id="tabFiles" class="tab">
+    <div class="card">
+      <h2>Proyek & Folder System</h2>
+      <div class="small" style="margin-bottom:8px">
+        Struktur: <code>index.html</code>, <code>meta.json</code>, <code>assets/sound/</code>, <code>assets/textures/</code>
+      </div>
+      <div id="projectList"></div>
+      <button class="btn btn-ghost" onclick="refreshProjects()">Refresh Daftar Proyek</button>
+    </div>
+  </section>
+
+  <!-- TAB 4: API & KOIN -->
+  <section id="tabSettings" class="tab">
+    <div class="card">
+      <h2>Custom AI Provider (BYOK / MCP)</h2>
+      <div class="chips">
+        <span class="chip" onclick="setProvider('gemini')">Gemini</span>
+        <span class="chip" onclick="setProvider('openai')">OpenAI</span>
+        <span class="chip" onclick="setProvider('groq')">Groq (GPT-OSS)</span>
+        <span class="chip" onclick="setProvider('ollama')">Ollama Lokal</span>
+      </div>
+      <label>Base URL (OpenAI-compatible)</label>
+      <input id="baseUrl" />
+      <label>API Key (disimpan lokal di HP)</label>
+      <input id="apiKey" type="password" placeholder="Masukkan API Key..." />
+      <label>Model</label>
+      <input id="modelName" />
+      <button class="btn btn-primary" onclick="saveSettings()">Simpan Pengaturan</button>
+    </div>
+    <div class="card">
+      <h2>Kuota Mingguan</h2>
+      <div id="coinDetails" class="small"></div>
+    </div>
+  </section>
+</main>
+
+<div class="modal-bg" id="renderModal">
+  <div class="modal">
+    <h3>Pilih Mode Render Game</h3>
+    <p class="small" id="modalTierInfo">Tier terpilih: PS1 Photo-Bashed (0 Koin)</p>
+    <button class="btn btn-ok" onclick="chooseRender('system')">System Render (Disarankan)</button>
+    <button class="btn btn-primary" onclick="chooseRender('ai_audit')">AI Audit + Render (2.000 Koin)</button>
+    <button class="btn btn-ghost" onclick="closeRenderModal()">Batal</button>
+  </div>
+</div>
+
+<nav>
+  <button class="active" onclick="switchTab('Create', this)">Buat</button>
+  <button onclick="switchTab('Preview', this)">Preview</button>
+  <button onclick="switchTab('Files', this)">File</button>
+  <button onclick="switchTab('Settings', this)">API & Koin</button>
+</nav>
+
+<canvas id="texCanvas" width="96" height="96" style="display:none"></canvas>
+
+<script>
+  const hasNative = () => typeof window.AndroidBridge !== 'undefined';
+  let selectedGenre = 'Horor Lokal';
+  let selectedTier = 'ps1_photobash';
+  let npcFaceUrl = '';
+  let currentHtml = '';
+
+  function buildDemoGameHtml(tier, faceUrl) {
+    const isPs3 = tier === 'ps3_semi';
+    const rw = isPs3 ? 520 : 260;
+    const rh = isPs3 ? 340 : 170;
+    const safeFace = JSON.stringify(faceUrl || '');
+    const modeLabel = isPs3 ? 'PS3 SEMI-REALISTIS' : 'PS1 PHOTO-BASHED';
+    return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><style>
+    body{margin:0;background:#1a1412;color:#f3f4f6;font-family:monospace;overflow:hidden;touch-action:none}
+    canvas{width:100vw;height:100vh;image-rendering:${isPs3 ? 'auto' : 'pixelated'};display:block}
+    #hud{position:fixed;top:10px;left:10px;font-size:11px;background:#0009;padding:5px 9px;border:1px solid #555;border-radius:6px}
+    .pad{position:fixed;bottom:14px;left:12px;display:grid;grid-template-columns:46px 46px 46px;gap:5px}
+    .pad button,.act button{width:46px;height:46px;background:#1a1d24cc;color:#fff;border:1px solid #666;border-radius:10px;font-weight:bold;font-size:15px}
+    .act{position:fixed;bottom:20px;right:12px;display:flex;flex-direction:column;gap:8px}
+    </style></head><body>
+    <canvas id="c" width="${rw}" height="${rh}"></canvas>
+    <div id="hud">GANG SENJA · ${modeLabel}</div>
+    <div class="pad">
+      <div></div><button id="up">▲</button><div></div>
+      <button id="lt">◀</button><button id="dn">▼</button><button id="rt">▶</button>
+    </div>
+    <div class="act"><button id="fl">💡</button></div>
+    <script>
+    window.onerror=(e)=>{if(window.parent)window.parent.postMessage({type:'game_error',message:String(e)},'*')};
+    const c=document.getElementById('c'),g=c.getContext('2d'),W=c.width,H=c.height;
+    g.imageSmoothingEnabled=${isPs3 ? 'true' : 'false'};
+    const faceSrc=${safeFace};
+    const faceImg=faceSrc?new Image():null;
+    if(faceImg)faceImg.src=faceSrc;
+    let dist=0.5,pan=0,lamp=1,keys={};
+    const bind=(id,k)=>{const el=document.getElementById(id);el.onpointerdown=()=>keys[k]=1;el.onpointerup=el.onpointerleave=()=>keys[k]=0};
+    bind('up','u');bind('dn','d');bind('lt','l');bind('rt','r');
+    document.getElementById('fl').onclick=()=>lamp=lamp?0:1;
+    function draw(){
+      if(keys.u)dist=Math.min(1.5,dist+0.02);
+      if(keys.d)dist=Math.max(0.15,dist-0.02);
+      if(keys.l)pan=Math.max(-0.45,pan-0.025);
+      if(keys.r)pan=Math.min(0.45,pan+0.025);
+      // Langit senja berawan (khas Indonesia)
+      const sky=g.createLinearGradient(0,0,0,H*0.68);
+      sky.addColorStop(0,'#4f7582');sky.addColorStop(0.55,'#9e8c6e');sky.addColorStop(1,'#c7a069');
+      g.fillStyle=sky;g.fillRect(0,0,W,H*0.72);
+      // Awan
+      const step=${isPs3 ? 6 : 12};
+      for(let i=0;i<W;i+=step){
+        for(let j=0;j<H*0.58;j+=step){
+          const n=Math.sin(i*0.04+pan*6)*Math.cos(j*0.06)+Math.sin((i+j)*0.025);
+          if(n>0.65){g.fillStyle=${isPs3 ? "'rgba(245,228,195,0.22)'" : "'rgba(240,224,185,0.34)'"};g.fillRect(i,j,step,step);}
+        }
+      }
+      const ox=pan*W*0.35;
+      // Rumah & toren air oranye di atap
+      g.fillStyle='#5c5650';g.fillRect(W*0.14+ox,H*0.26,W*0.26,H*0.36);
+      g.fillStyle='#3b3532';g.beginPath();g.moveTo(W*0.11+ox,H*0.27);g.lineTo(W*0.27+ox,H*0.17);g.lineTo(W*0.43+ox,H*0.27);g.fill();
+      g.fillStyle='#df5a1b';g.fillRect(W*0.36+ox,H*0.22,W*0.055,H*0.11);
+      // Kabel listrik hitam melintang
+      g.strokeStyle='#151515';g.lineWidth=${isPs3 ? 1.8 : 1.5};
+      g.beginPath();g.moveTo(0,H*0.08);g.quadraticCurveTo(W*0.25+ox,H*0.24,W*0.52+ox,H*0.28);g.stroke();
+      // Daun pisang pipih
+      g.fillStyle='#4f822b';
+      g.beginPath();g.moveTo(W*0.2+ox,H*0.45);g.lineTo(W*0.08+ox,H*0.36);g.lineTo(W*0.18+ox,H*0.41);g.fill();
+      g.beginPath();g.moveTo(W*0.78+ox,H*0.49);g.lineTo(W*0.92+ox,H*0.38);g.lineTo(W*0.84+ox,H*0.46);g.fill();
+      // Tembok beton kiri & kanan
+      g.fillStyle='#72706b';g.beginPath();g.moveTo(0,H*0.32);g.lineTo(W*0.33+ox,H*0.54);g.lineTo(W*0.33+ox,H);g.lineTo(0,H);g.fill();
+      g.fillStyle='#686662';g.beginPath();g.moveTo(W,H*0.34);g.lineTo(W*0.67+ox,H*0.54);g.lineTo(W*0.67+ox,H);g.lineTo(W,H);g.fill();
+      // Kawat berduri tipis
+      g.strokeStyle='#222';g.lineWidth=1;
+      g.beginPath();g.moveTo(0,H*0.25);g.lineTo(W*0.33+ox,H*0.5);g.moveTo(W,H*0.27);g.lineTo(W*0.67+ox,H*0.5);g.stroke();
+      // Jalan gang
+      g.fillStyle='#46423d';g.beginPath();g.moveTo(W*0.33+ox,H*0.54);g.lineTo(W*0.67+ox,H*0.54);g.lineTo(W,H);g.lineTo(0,H);g.fill();
+      // Karakter NPC berbaju merah (foto-ditempel-ke-low-poly)
+      const s=0.65+dist*0.55,cx=W*0.5+ox*0.45,by=H*0.98;
+      const bw=W*0.24*s,bh=H*0.46*s,hw=W*0.11*s,hh=H*0.22*s;
+      // Badan merah kotak
+      g.fillStyle=${isPs3 ? "'#a3121c'" : "'#8f0915'"};
+      g.fillRect(cx-bw/2,by-bh,bw,bh);
+      // Bahu miring kaku
+      g.beginPath();g.moveTo(cx-bw/2,by-bh);g.lineTo(cx-bw*0.72,by-bh*0.68);g.lineTo(cx-bw*0.55,by);g.lineTo(cx-bw/2,by);g.fill();
+      g.beginPath();g.moveTo(cx+bw/2,by-bh);g.lineTo(cx+bw*0.72,by-bh*0.68);g.lineTo(cx+bw*0.55,by);g.lineTo(cx+bw/2,by);g.fill();
+      // Leher & kepala
+      g.fillStyle='#5c4335';g.fillRect(cx-hw*0.35,by-bh-hh*0.18,hw*0.7,hh*0.28);
+      if(faceImg && faceImg.complete && faceImg.naturalWidth>0){
+        g.save();
+        g.beginPath();g.roundRect(cx-hw/2,by-bh-hh*1.08,hw,hh,hw*0.18);g.clip();
+        g.drawImage(faceImg,cx-hw/2,by-bh-hh*1.08,hw,hh);
+        g.restore();
+      } else {
+        g.fillStyle='#7c5b49';g.fillRect(cx-hw/2,by-bh-hh*1.08,hw,hh);
+        g.fillStyle='#242020';g.fillRect(cx-hw*0.52,by-bh-hh*1.12,hw*1.04,hh*0.26);
+        g.fillStyle='#1d1512';g.fillRect(cx-hw*0.28,by-bh-hh*0.68,hw*0.18,hh*0.1);g.fillRect(cx+hw*0.1,by-bh-hh*0.68,hw*0.18,hh*0.1);
+        g.fillRect(cx-hw*0.15,by-bh-hh*0.32,hw*0.3,hh*0.06);
+      }
+      if(!lamp){g.fillStyle='rgba(0,0,0,0.45)';g.fillRect(0,0,W,H);}
+      if(${isPs3 ? 'true' : 'false'}){
+        const vig=g.createRadialGradient(W/2,H/2,W*0.22,W/2,H/2,W*0.7);
+        vig.addColorStop(0,'rgba(255,220,170,0.06)');vig.addColorStop(1,'rgba(0,0,0,0.38)');
+        g.fillStyle=vig;g.fillRect(0,0,W,H);
+      }
+      requestAnimationFrame(draw);
+    }
+    draw();
+    <\/script></body></html>`;
+  }
+
+  function selectTier(tier) {
+    selectedTier = tier;
+    document.getElementById('tierPs1').classList.toggle('active', tier === 'ps1_photobash');
+    document.getElementById('tierPs3').classList.toggle('active', tier === 'ps3_semi');
+    document.getElementById('modalTierInfo').textContent =
+      tier === 'ps3_semi'
+        ? 'Tier terpilih: Semi-Realistis PS3 (150 Koin)'
+        : 'Tier terpilih: PS1 Photo-Bashed Lokal (0 Koin)';
+  }
+
+  document.getElementById('faceInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const cv = document.getElementById('texCanvas');
+        const size = selectedTier === 'ps3_semi' ? 192 : 96;
+        cv.width = size; cv.height = size;
+        const ctx = cv.getContext('2d');
+        ctx.imageSmoothingEnabled = selectedTier === 'ps3_semi';
+        ctx.drawImage(img, 0, 0, size, size);
+        npcFaceUrl = cv.toDataURL('image/jpeg', 0.78);
+        document.getElementById('facePreview').src = npcFaceUrl;
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  function clearFace() {
+    npcFaceUrl = '';
+    document.getElementById('facePreview').removeAttribute('src');
+    document.getElementById('faceInput').value = '';
+  }
+
+  document.querySelectorAll('#genreChips .chip').forEach(ch => {
+    ch.onclick = () => {
+      document.querySelectorAll('#genreChips .chip').forEach(c => c.classList.remove('active'));
+      ch.classList.add('active');
+      selectedGenre = ch.dataset.g;
+      document.getElementById('customGenre').style.display = selectedGenre === 'Custom' ? 'block' : 'none';
+    };
+  });
+
+  function switchTab(name, btn) {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.getElementById('tab' + name).classList.add('active');
+    document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    if (name === 'Files') refreshProjects();
+    if (name === 'Settings') updateCoinUI();
+  }
+
+  function applyPreset(k) {
+    const p = {
+      gang: ['Gang Senja Toren Oranye', 'Sore menjelang magrib di gang beton berkawat berduri. Di ujung jalan berdiri NPC berbaju merah menatapmu di bawah kabel listrik dan toren air oranye.', 'D-pad kiri untuk jalan, tombol lampu di kanan untuk senter.'],
+      warung: ['Bakso Simulator Burik', 'Kelola gerobak bakso pinggir jalan, rebus mie, terima bayaran warga.', 'Tap bahan untuk meracik, tombol Sajikan untuk pembeli.'],
+      ojol: ['Ojol Malam PS1', 'Antar orderan melewati jalanan berkabut kota kecil dengan motor bebek low-poly.', 'Tombol Gas/Rem kanan, Belok kiri/kanan di kiri.']
+    }[k];
+    if (!p) return;
+    document.getElementById('gameTitle').value = p[0];
+    document.getElementById('gameStory').value = p[1];
+    document.getElementById('gameControls').value = p[2];
+  }
+
+  async function generateScriptByAi() {
+    const cfg = JSON.parse(localStorage.getItem('bf_cfg') || '{}');
+    if (!cfg.baseUrl || !cfg.apiKey || !cfg.model) {
+      alert('Isi Base URL, API Key & Model di tab API & Koin dulu.');
+      switchTab('Settings', document.querySelectorAll('nav button')[3]);
+      return;
+    }
+    const title = document.getElementById('gameTitle').value || 'Game 3D';
+    const genre = getGenre();
+    const story = document.getElementById('gameStory').value || '';
+    const box = document.getElementById('gameScript');
+    box.value = 'AI sedang menyusun naskah game...';
+    try {
+      const res = await fetch(cfg.baseUrl.replace(/\/+$/, '') + '/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + cfg.apiKey },
+        body: JSON.stringify({
+          model: cfg.model,
+          temperature: 0.7,
+          messages: [
+            { role: 'system', content: 'Kamu penulis naskah game indie Indonesia. Tulis naskah singkat dan padat dengan format [INTRO], [NPC], [TWIST], dan [ENDING].' },
+            { role: 'user', content: `Judul: ${title}
+Genre: ${genre}
+Ringkasan: ${story}` }
+          ]
+        })
+      });
+      const data = await res.json();
+      box.value = data.choices?.[0]?.message?.content?.trim() || 'Gagal membaca balasan AI.';
+    } catch (e) {
+      box.value = 'Error membuat naskah: ' + e.message;
+    }
+  }
+
+  function setProvider(name) {
+    const map = {
+      gemini: ['https://generativelanguage.googleapis.com/v1beta/openai', 'gemini-3.5-flash-lite'],
+      openai: ['https://api.openai.com/v1', 'gpt-4o-mini'],
+      groq: ['https://api.groq.com/openai/v1', 'openai/gpt-oss-120b'],
+      ollama: ['http://127.0.0.1:11434/v1', 'qwen2.5:0.5b']
+    }[name];
+    if (map) {
+      document.getElementById('baseUrl').value = map[0];
+      document.getElementById('modelName').value = map[1];
+    }
+  }
+
+  function saveSettings() {
+    localStorage.setItem('bf_cfg', JSON.stringify({
+      baseUrl: document.getElementById('baseUrl').value.trim(),
+      apiKey: document.getElementById('apiKey').value.trim(),
+      model: document.getElementById('modelName').value.trim()
+    }));
+    alert('Pengaturan API disimpan lokal di perangkat.');
+  }
+
+  function loadSettings() {
+    try {
+      const c = JSON.parse(localStorage.getItem('bf_cfg') || '{}');
+      document.getElementById('baseUrl').value = c.baseUrl || 'https://generativelanguage.googleapis.com/v1beta/openai';
+      document.getElementById('apiKey').value = c.apiKey || '';
+      document.getElementById('modelName').value = c.model || 'gemini-3.5-flash-lite';
+    } catch {}
+  }
+
+  function getCoins() {
+    if (hasNative()) return JSON.parse(window.AndroidBridge.getCoins());
+    const saved = Number(localStorage.getItem('bf_coins') || '10000');
+    return { balance: saved, weeklyAllowance: 10000, systemRenderCost: 0, ps3RenderCost: 150, aiAuditCost: 2000, resetInHours: 168 };
+  }
+
+  function updateCoinUI() {
+    const c = getCoins();
+    document.getElementById('coinBadge').textContent = c.balance.toLocaleString('id-ID') + ' Koin';
+    document.getElementById('coinDetails').innerHTML =
+      `Saldo: <b>${c.balance.toLocaleString('id-ID')}</b> / ${c.weeklyAllowance.toLocaleString('id-ID')} Koin<br>` +
+      `Reset mingguan dalam: ~${c.resetInHours} jam<br>` +
+      `PS1 Photo-Bashed: 0 Koin · PS3 Semi-Realistis: ${c.ps3RenderCost} Koin · AI Audit: ${c.aiAuditCost.toLocaleString('id-ID')} Koin`;
+  }
+
+  function setProgress(pct, msg) {
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('statusText').textContent = msg;
+  }
+
+  function openRenderModal() { document.getElementById('renderModal').classList.add('open'); }
+  function closeRenderModal() { document.getElementById('renderModal').classList.remove('open'); }
+
+  function requestBattery() {
+    if (hasNative()) window.AndroidBridge.requestBatteryUnrestricted();
+    else alert('Fitur izin baterai aktif di versi APK Android.');
+  }
+
+  function getGenre() {
+    return selectedGenre === 'Custom' ? (document.getElementById('customGenre').value.trim() || 'Custom') : selectedGenre;
+  }
+
+  function loadDemoGame() {
+    currentHtml = buildDemoGameHtml(selectedTier, npcFaceUrl);
+    if (hasNative()) {
+      window.AndroidBridge.saveProject('gang_senja_demo', 'Gang Senja Demo', 'Horor Lokal', 'Demo Gang Senja', selectedTier, currentHtml);
+    }
+    setProgress(100, selectedTier === 'ps3_semi' ? 'Demo PS3 Semi-Realistis dimuat.' : 'Demo PS1 Photo-Bashed dimuat (0 Koin).');
+    document.getElementById('errBox').style.display = 'none';
+    document.getElementById('previewFrame').srcdoc = currentHtml;
+    switchTab('Preview', document.querySelectorAll('nav button')[1]);
+  }
+
+  function chooseRender(choice) {
+    closeRenderModal();
+    const cfg = JSON.parse(localStorage.getItem('bf_cfg') || '{}');
+    if (!cfg.baseUrl || !cfg.model) {
+      alert('Isi Base URL & Model di tab API & Koin terlebih dahulu.');
+      switchTab('Settings', document.querySelectorAll('nav button')[3]);
+      return;
+    }
+    if (choice === 'system' && !cfg.apiKey && !cfg.baseUrl.includes('127.0.0.1')) {
+      loadDemoGame();
+      return;
+    }
+    const mode = choice === 'ai_audit' ? 'audit' : 'generate';
+    if (hasNative()) {
+      setProgress(10, 'Memulai layanan render latar belakang...');
+      window.AndroidBridge.startBackgroundTask(JSON.stringify({
+        mode,
+        styleTier: selectedTier,
+        faceUrl: npcFaceUrl,
+        slug: (document.getElementById('gameTitle').value || 'game_burik').toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+        title: document.getElementById('gameTitle').value || 'Game 3D Burik',
+        genre: getGenre(),
+        story: document.getElementById('gameStory').value,
+        script: document.getElementById('gameScript').value,
+        controls: document.getElementById('gameControls').value,
+        baseUrl: cfg.baseUrl, apiKey: cfg.apiKey || '', model: cfg.model,
+        currentHtml: currentHtml || buildDemoGameHtml(selectedTier, npcFaceUrl)
+      }));
+    } else {
+      loadDemoGame();
+    }
+  }
+
+  function startAiAudit() {
+    if (!currentHtml) currentHtml = buildDemoGameHtml(selectedTier, npcFaceUrl);
+    chooseRender('ai_audit');
+  }
+
+  function refreshProjects() {
+    const el = document.getElementById('projectList');
+    if (!hasNative()) {
+      el.innerHTML = '<div class="small">Daftar file proyek tersimpan aktif di APK Android (<code>files/projects/</code>).</div>';
+      return;
+    }
+    const list = JSON.parse(window.AndroidBridge.listProjects());
+    if (!list.length) {
+      el.innerHTML = '<div class="small">Belum ada proyek. Coba klik "Coba Demo Gang Senja".</div>';
+      return;
+    }
+    el.innerHTML = list.map(p =>
+      `<div class="file-item"><div><b>${p.title}</b><br><span class="small">${p.genre} · ${p.styleTier} · ${p.files.length} file</span></div>` +
+      `<button class="chip active" onclick="openProject('${p.slug}')">Mainkan</button></div>`
+    ).join('');
+  }
+
+  function openProject(slug) {
+    currentHtml = window.AndroidBridge.readProjectHtml(slug);
+    document.getElementById('errBox').style.display = 'none';
+    document.getElementById('previewFrame').srcdoc = currentHtml;
+    switchTab('Preview', document.querySelectorAll('nav button')[1]);
+  }
+
+  function downloadHtml() {
+    const blob = new Blob([currentHtml || buildDemoGameHtml(selectedTier, npcFaceUrl)], { type: 'text/html' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'burik_game.html';
+    a.click();
+  }
+
+  window.addEventListener('message', (e) => {
+    if (e.data && e.data.type === 'game_error') {
+      const box = document.getElementById('errBox');
+      box.style.display = 'block';
+      box.textContent = 'Error terdeteksi: ' + e.data.message + ' — tekan "AI Audit" untuk memperbaiki.';
+    }
+  });
+
+  window.onNativeEvent = (type, payload) => {
+    if (type === 'progress') setProgress(payload.progress, payload.message);
+    if (type === 'done') {
+      currentHtml = payload.html || currentHtml;
+      setProgress(100, payload.message);
+      updateCoinUI();
+      document.getElementById('errBox').style.display = 'none';
+      document.getElementById('previewFrame').srcdoc = currentHtml;
+      switchTab('Preview', document.querySelectorAll('nav button')[1]);
+    }
+    if (type === 'error') setProgress(0, 'Error: ' + payload.message);
+  };
+
+  loadSettings();
+  updateCoinUI();
+  currentHtml = buildDemoGameHtml(selectedTier, npcFaceUrl);
+  document.getElementById('previewFrame').srcdoc = currentHtml;
+</script>
+</body>
+</html>

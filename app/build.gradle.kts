@@ -11,8 +11,8 @@ android {
         applicationId = "com.lyz.drender"
         minSdk = 24
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.7.0"
+        versionCode = 12
+        versionName = "0.10.1"
     }
 
     buildTypes {

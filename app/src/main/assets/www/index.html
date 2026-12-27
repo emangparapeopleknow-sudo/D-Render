@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>D-Render Studio v0.7</title>
+<title>D-Render Studio v0.10.1</title>
 <style>
   :root {
     --bg-root: #0b0d12;
@@ -327,6 +327,75 @@
     .chat-panel { width: 210px; flex-basis: 210px; }
     .tb-chip.hide-sm { display: none; }
   }
+
+  /* Welcome Page */
+  .welcome-wrap {
+    width: 100%; height: 100%; overflow-y: auto; padding: 18px 22px;
+    background: radial-gradient(circle at 18% 12%, rgba(255,91,54,.14), transparent 46%), var(--bg-editor);
+  }
+  .welcome-wrap.hidden { display: none; }
+  .wl-title { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: .2px; }
+  .wl-sub { margin: 4px 0 16px; color: var(--text-dim); font-size: 12px; max-width: 520px; line-height: 1.5; }
+  .wl-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; max-width: 760px; }
+  .wl-card {
+    text-align: left; background: #141925; border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px; transition: border-color .15s;
+  }
+  .wl-card:hover { border-color: var(--accent); background: #192030; }
+  .wl-card strong { display: block; font-size: 12.5px; color: #fff; margin-bottom: 3px; }
+  .wl-card span { font-size: 10.5px; color: var(--text-dim); line-height: 1.4; display: block; }
+  .wl-foot { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+
+  /* Integrated Bottom Terminal */
+  .term-panel {
+    height: 140px; flex: 0 0 140px; background: #090b10;
+    border-top: 1px solid var(--border); display: flex; flex-direction: column;
+  }
+  .term-panel.hidden { display: none; }
+  .term-head {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 3px 8px; background: #12161f; border-bottom: 1px solid var(--border);
+    font-size: 10px; font-weight: 800; letter-spacing: .6px; text-transform: uppercase; color: var(--text-dim);
+  }
+  .term-log {
+    flex: 1; overflow-y: auto; padding: 6px 10px; font-family: var(--font-mono);
+    font-size: 11px; line-height: 1.45; color: #cbd5e1; white-space: pre-wrap; word-break: break-word;
+  }
+  .term-log .t-ok { color: #2ecc71; }
+  .term-log .t-warn { color: #ffd166; }
+  .term-log .t-err { color: #ff6b6b; }
+  .term-in-row {
+    display: flex; align-items: center; gap: 6px; padding: 4px 10px;
+    border-top: 1px solid #181e2c; background: #0b0e15; font-family: var(--font-mono); font-size: 11px;
+  }
+  .term-prompt { color: var(--gold); font-weight: 700; white-space: nowrap; }
+  #termInput {
+    flex: 1; background: none; border: none; outline: none; color: #fff;
+    font-family: var(--font-mono); font-size: 11px;
+  }
+
+  /* Explorer row actions */
+  .tree-row { display: flex; align-items: center; gap: 2px; border-radius: 4px; }
+  .tree-row:hover { background: var(--bg-hover); }
+  .tree-row .tree-folder, .tree-row .tree-file { flex: 1; min-width: 0; background: none !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tree-row.active { background: var(--bg-active); }
+  .tree-menu-btn {
+    flex: 0 0 22px; height: 22px; border-radius: 4px; color: var(--text-mute);
+    font-size: 12px; display: grid; place-items: center;
+  }
+  .tree-menu-btn:hover { background: #263046; color: #fff; }
+  .ctx-menu {
+    position: fixed; z-index: 80; min-width: 155px; background: #161b26;
+    border: 1px solid #2b354c; border-radius: 8px; padding: 4px;
+    box-shadow: 0 12px 32px rgba(0,0,0,.55); display: none;
+  }
+  .ctx-menu.open { display: block; }
+  .ctx-item {
+    width: 100%; text-align: left; padding: 6px 9px; border-radius: 5px;
+    font-size: 11px; color: var(--text); display: block;
+  }
+  .ctx-item:hover { background: var(--bg-hover); }
+  .ctx-item.danger { color: #ff6b6b; }
 </style>
 </head>
 <body>
@@ -335,7 +404,7 @@
   <header class="titlebar">
     <div class="tb-left">
       <div class="brand-pill"><span class="brand-dot">D</span> D-Render Studio</div>
-      <span class="tb-chip hide-sm">v0.7 · DACE Agent</span>
+      <span class="tb-chip hide-sm">v0.10 · File Ops + CMD/JS/Py</span>
     </div>
     <div class="tb-center">
       <select id="appTypeSelect" class="tb-chip" onchange="switchAppType(this.value)" style="cursor:pointer;color:#ffd166;font-weight:700">
@@ -348,6 +417,7 @@
     </div>
     <div class="tb-right">
       <button class="tb-btn" onclick="toggleSidebar()" title="Toggle Explorer">📁 Panel</button>
+      <button class="tb-btn" onclick="toggleTerminal()" title="Toggle Terminal">>_ Term</button>
       <button class="tb-btn" onclick="openPreviewTab()" title="Preview 3D">▶ Preview</button>
       <button class="tb-btn primary" onclick="openRenderModal()">⚡ Render</button>
       <button class="tb-btn active" id="chatToggleBtn" onclick="toggleChat()">💬 AI Chat</button>
@@ -443,6 +513,8 @@
             <div class="sb-label">Sistem Android</div>
             <button class="mini-btn" onclick="requestBattery()">⚡ Izinkan Jalan di Background</button>
             <button class="mini-btn" onclick="downloadActiveFile()">💾 Download File Aktif</button>
+            <button class="mini-btn" onclick="openWelcomeTab()">👋 Buka Halaman Welcome</button>
+            <button class="mini-btn" onclick="resetWorkspace()">🗑️ Reset Workspace (Auto-Save)</button>
           </div>
         </div>
       </div>
@@ -456,6 +528,33 @@
         <span id="saveStatus" style="color:var(--ok)">Tersimpan</span>
       </div>
       <div class="editor-stage">
+        <div class="welcome-wrap hidden" id="welcomeWrap">
+          <h1 class="wl-title">Selamat Datang di D-Render Studio 👋</h1>
+          <p class="wl-sub">IDE mobile landscape untuk bikin <strong>Game 3D (PS1/PS3)</strong>, <strong>APK Jualan/Kasir</strong>, <strong>Tools</strong>, dan <strong>Landing Page</strong>. Semua perubahan tersimpan otomatis (<strong>Auto-Save</strong>).</p>
+          <div class="wl-grid">
+            <button class="wl-card" onclick="startFromWelcome('game')">
+              <strong>🎮 Buat Game 3D</strong>
+              <span>Gang PS1 Photo-Bashed lokal, NPC foto wajah, &amp; naskah.txt.</span>
+            </button>
+            <button class="wl-card" onclick="startFromWelcome('shop')">
+              <strong>🛒 APK Jualan / Kasir</strong>
+              <span>Katalog products.json, keranjang otomatis, &amp; checkout WhatsApp.</span>
+            </button>
+            <button class="wl-card" onclick="startFromWelcome('utility')">
+              <strong>🧰 APK Tools / Bisnis</strong>
+              <span>Kalkulator HPP &amp; margin usaha offline siap pakai.</span>
+            </button>
+            <button class="wl-card" onclick="startFromWelcome('landing')">
+              <strong>🌐 Landing Page / Bio</strong>
+              <span>Halaman promosi usaha cepat &amp; responsif.</span>
+            </button>
+          </div>
+          <div class="wl-foot">
+            <button class="tb-btn" onclick="openFileTab('naskah.txt')">📄 Buka naskah.txt</button>
+            <button class="tb-btn" onclick="toggleTerminal()">>_ Buka Terminal</button>
+            <button class="tb-btn" onclick="switchSideView('settings', document.querySelector('[data-view=settings]'))">⚙️ Atur DACE Agent</button>
+          </div>
+        </div>
         <div class="code-wrap" id="codeWrap">
           <div class="gutter" id="gutter">1</div>
           <textarea id="codeEditor" spellcheck="false"></textarea>
@@ -472,6 +571,21 @@
           <iframe class="preview-frame" id="previewFrame" sandbox="allow-scripts"></iframe>
         </div>
       </div>
+      <!-- INTEGRATED TERMINAL -->
+      <section class="term-panel hidden" id="termPanel">
+        <div class="term-head">
+          <span>Terminal · D-Render Shell</span>
+          <div class="sb-actions">
+            <button class="sb-ico" onclick="termClear()" title="Bersihkan">⌫</button>
+            <button class="sb-ico" onclick="toggleTerminal()" title="Tutup">×</button>
+          </div>
+        </div>
+        <div class="term-log" id="termLog"></div>
+        <div class="term-in-row">
+          <span class="term-prompt">drender:~$</span>
+          <input id="termInput" placeholder="cmd: ls, npm init -y, npm i, node file.js, python -c &quot;print(2+2)&quot;" onkeydown="if(event.key==='Enter')runTermCmd()" />
+        </div>
+      </section>
     </main>
 
     <!-- RIGHT AI CHAT PANEL -->
@@ -540,77 +654,24 @@ const hasNative = () => typeof window.AndroidBridge !== 'undefined';
 
 // Virtual VS Code workspace
 const vfs = {
-  folders: ["src", "assets", "plugins"],
-  files: {
-    "naskah.txt": `[INTRO]
-Gang sempit berbau tanah basah saat magrib. Lampu jalan oranye berkedip di dekat toren air oranye.
-
-[NPC]
-Pak RT (baju merah kusam) berdiri kaku di balik pagar kawat berduri.
-Dialog: "Jam segini jangan lewat belakang kebun pisang, Dek."
-
-[TWIST]
-Saat pemain menoleh ke atas, bayangan berdiri di samping toren air padahal gang kosong.
-
-[ENDING]
-Kabel listrik bergetar, layar memudar ke static PS1 dengan suara jangkrik.`,
-    "src/scene.config.json": `{
-  "title": "Gang Senja Burik",
-  "genre": "Horor Lokal",
-  "styleTier": "ps1_photobash",
-  "resolution": "320x240",
-  "fog": "#1e1a24",
-  "props": ["tembok_semen", "kawat_berduri", "toren_oranye", "daun_pisang", "kabel_listrik"]
-}`,
-    "src/main.js": `// D-Render v0.3 Scene Logic
-export function initScene(tier, npcFaceUrl) {
-  console.log("Memuat tier:", tier, "Custom NPC:", !!npcFaceUrl);
-  // Gunakan tab Preview untuk melihat hasil render langsung.
-}`,
-    "assets/README.md": `# Assets
-Upload foto wajah NPC lewat tombol "Upload Wajah NPC" di tab Preview atau menu AI Chat.
-Tekstur otomatis di-resize & di-pixelate agar cocok dengan gaya PS1 Photo-Bashed.`,
-    "src/products.json": `[
-  { "id": 1, "name": "Kopi Susu Gula Aren", "price": 15000, "stock": 24, "cat": "Minuman" },
-  { "id": 2, "name": "Roti Bakar Cokelat", "price": 18000, "stock": 12, "cat": "Makanan" },
-  { "id": 3, "name": "Es Teh Kampul Jumbo", "price": 8000, "stock": 40, "cat": "Minuman" },
-  { "id": 4, "name": "Paket Hemat Sore", "price": 29000, "stock": 10, "cat": "Paket" }
-]`,
-    "src/app.config.json": `{
-  "appName": "Toko LyzG",
-  "whatsapp": "6281234567890",
-  "currency": "Rp",
-  "accent": "#ff5b36",
-  "features": ["katalog", "keranjang", "checkout_wa", "riwayat_lokal"]
-}`,
-    "plugins/enabled.json": `{
-  "ps1_photobash": true,
-  "ps3_semi": false,
-  "shop_cart_wa": true,
-  "product_catalog_json": true,
-  "margin_calculator": true,
-  "npc_face_mapper": true,
-  "ai_script_writer": true,
-  "audio_ambience": true,
-  "webgl2_realistic": false
-}`
-  }
+  folders: [],
+  files: {}
 };
 
 const pluginsData = [
-  { id: "shop_cart_wa", name: "Keranjang & Checkout WA", desc: "Katalog, cart otomatis, & kirim pesanan ke WhatsApp.", badge: "0 Koin", free: true, on: true },
-  { id: "product_catalog_json", name: "Katalog Produk JSON", desc: "Baca daftar harga & stok langsung dari src/products.json.", badge: "Built-in", free: true, on: true },
-  { id: "margin_calculator", name: "Kalkulator HPP & Margin", desc: "Hitung modal, harga jual, dan laba bersih otomatis.", badge: "Built-in", free: true, on: true },
-  { id: "ps1_photobash", name: "PS1 Photo-Bashed Shader", desc: "Tembok semen kusam, toren oranye, NPC low-poly kaku.", badge: "0 Koin", free: true, on: true },
-  { id: "ps3_semi", name: "Semi-Realistis Era PS3", desc: "Shading lebih halus, resolusi tajam, vignette atmosferik.", badge: "150 Koin", free: false, on: false },
-  { id: "npc_face_mapper", name: "NPC Face Mapper", desc: "Otomatis pixelate foto galeri ke wajah kepala NPC.", badge: "Built-in", free: true, on: true },
-  { id: "ai_script_writer", name: "AI Script Writer", desc: "Bantu susun naskah.txt [INTRO]/[NPC]/[TWIST]/[ENDING].", badge: "BYOK", free: true, on: true },
-  { id: "audio_ambience", name: "Ambience Audio FX", desc: "Suara jangkrik & angin sore untuk demo lokal.", badge: "Built-in", free: true, on: true },
-  { id: "webgl2_realistic", name: "Realistis WebGL2", desc: "Mode grafis tinggi untuk update berikutnya.", badge: "Soon", free: false, on: false, soon: true }
+  { id: "ps1_photobash", name: "PS1 Photo-Bashed Shader", desc: "Tembok semen, toren oranye, NPC low-poly halus.", badge: "0 Koin", free: true, installed: false, on: false },
+  { id: "ps3_semi", name: "Semi-Realistis Era PS3", desc: "Shading lebih halus, resolusi tajam, vignette atmosferik.", badge: "150 Koin", free: false, installed: false, on: false },
+  { id: "shop_cart_wa", name: "Keranjang & Checkout WA", desc: "Katalog, cart otomatis, & kirim pesanan ke WhatsApp.", badge: "0 Koin", free: true, installed: false, on: false },
+  { id: "product_catalog_json", name: "Katalog Produk JSON", desc: "Baca daftar harga & stok langsung dari src/products.json.", badge: "Gratis", free: true, installed: false, on: false },
+  { id: "margin_calculator", name: "Kalkulator HPP & Margin", desc: "Hitung modal, harga jual, dan laba bersih otomatis.", badge: "Gratis", free: true, installed: false, on: false },
+  { id: "npc_face_mapper", name: "NPC Face Mapper", desc: "Tempel foto galeri ke wajah karakter NPC 3D.", badge: "Gratis", free: true, installed: false, on: false },
+  { id: "ai_script_writer", name: "AI Script Writer", desc: "Generator naskah.txt [INTRO]/[NPC]/[TWIST]/[ENDING].", badge: "BYOK", free: true, installed: false, on: false },
+  { id: "audio_ambience", name: "Ambience Audio FX", desc: "Suara jangkrik & angin sore untuk demo lokal.", badge: "Gratis", free: true, installed: false, on: false },
+  { id: "webgl2_realistic", name: "Realistis WebGL2", desc: "Mode grafis tinggi untuk update berikutnya.", badge: "Soon", free: false, installed: false, on: false, soon: true }
 ];
 
-let openTabs = ["naskah.txt", "src/scene.config.json", "__PREVIEW__"];
-let activeTab = "__PREVIEW__";
+let openTabs = ["__WELCOME__"];
+let activeTab = "__WELCOME__";
 let selectedTier = "ps1_photobash";
 let npcFaceDataUrl = "";
 let collapsedFolders = {};
@@ -766,7 +827,8 @@ function buildDemoGameHtml(tier, faceUrl) {
     requestAnimationFrame(draw);
   }
   draw();
-  <\/script></body></html>`;
+  <\/script><div class="ctx-menu" id="ctxMenu"></div>
+</body></html>`;
 }
 
 let activeAppType = "game";
@@ -881,6 +943,415 @@ function switchAppType(type) {
   }
 }
 
+const WS_KEY = "dr_workspace_v09";
+const SEEN_KEY = "dr_seen_welcome_v09";
+let autoSaveTimer = null;
+
+function nowTimeStr() { return new Date().toTimeString().slice(0, 5); }
+
+function scheduleAutoSave(reason) {
+  const st = document.getElementById("saveStatus");
+  if (st) st.textContent = "Menyimpan...";
+  clearTimeout(autoSaveTimer);
+  autoSaveTimer = setTimeout(() => {
+    try {
+      localStorage.setItem(WS_KEY, JSON.stringify({
+        vfs, openTabs, activeTab, activeAppType, selectedTier,
+        npcFaceDataUrl: npcFaceDataUrl ? npcFaceDataUrl.slice(0, 120000) : ""
+      }));
+      if (st) st.textContent = "✓ Auto-saved " + nowTimeStr();
+      if (reason) termPrint("[AUTO-SAVE] " + reason, "t-ok");
+    } catch { if (st) st.textContent = "Gagal simpan"; }
+  }, 450);
+}
+
+function loadAutoSavedWorkspace() {
+  try {
+    const raw = localStorage.getItem(WS_KEY);
+    if (!raw) return false;
+    const d = JSON.parse(raw);
+    if (d.vfs?.files && d.vfs?.folders) { vfs.folders = d.vfs.folders; vfs.files = d.vfs.files; }
+    if (Array.isArray(d.openTabs) && d.openTabs.length) openTabs = d.openTabs;
+    if (d.activeTab) activeTab = d.activeTab;
+    if (d.activeAppType) activeAppType = d.activeAppType;
+    if (d.selectedTier) selectedTier = d.selectedTier;
+    if (d.npcFaceDataUrl) npcFaceDataUrl = d.npcFaceDataUrl;
+    return true;
+  } catch { return false; }
+}
+
+function resetWorkspace() {
+  if (!confirm("Reset semua file Explorer ke bawaan & tampilkan halaman Welcome lagi?")) return;
+  localStorage.removeItem(WS_KEY);
+  localStorage.removeItem(SEEN_KEY);
+  localStorage.removeItem("dr_plugins_v09");
+  location.reload();
+}
+
+function openWelcomeTab() {
+  if (!openTabs.includes("__WELCOME__")) openTabs.unshift("__WELCOME__");
+  activeTab = "__WELCOME__";
+  document.getElementById("welcomeWrap").classList.remove("hidden");
+  document.getElementById("codeWrap").classList.add("hidden");
+  document.getElementById("previewWrap").classList.add("hidden");
+  document.getElementById("breadcrumbText").textContent = "D-Render / Welcome";
+  document.getElementById("statusFile").textContent = "Welcome";
+  renderTabs(); renderExplorer(); scheduleAutoSave();
+}
+function startFromWelcome(type) {
+  localStorage.setItem(SEEN_KEY, "1");
+  const needMap = {
+    game: ["ps1_photobash", "PS1 Photo-Bashed Shader"],
+    shop: ["shop_cart_wa", "Keranjang & Checkout WA"],
+    utility: ["margin_calculator", "Kalkulator HPP & Margin"]
+  };
+  if (needMap[type] && !requirePlugin(needMap[type][0], needMap[type][1])) return;
+  // Scaffold starter files into empty Explorer only when user chooses a template
+  if (!vfs.folders.includes("src")) vfs.folders.push("src");
+  if (type === "game" && !vfs.files["naskah.txt"]) {
+    vfs.files["naskah.txt"] = `[INTRO]\nGang sempit saat magrib di dekat toren air oranye.\n\n[NPC]\nPak RT baju merah berdiri kaku.\nDialog: "Jam segini jangan lewat belakang kebun pisang, Dek."\n`;
+  } else if (type === "shop" && !vfs.files["src/products.json"]) {
+    vfs.files["src/products.json"] = JSON.stringify([
+      { id: 1, name: "Kopi Susu Gula Aren", price: 15000, stock: 24, cat: "Minuman" },
+      { id: 2, name: "Roti Bakar Cokelat", price: 18000, stock: 12, cat: "Makanan" }
+    ], null, 2);
+    vfs.files["src/app.config.json"] = JSON.stringify({ appName: "Toko LyzG", whatsapp: "6281234567890" }, null, 2);
+  }
+  renderExplorer();
+  scheduleAutoSave("template " + type);
+  switchAppType(type);
+}
+
+function toggleTerminal() {
+  const tp = document.getElementById("termPanel");
+  tp.classList.toggle("hidden");
+  if (!tp.classList.contains("hidden")) document.getElementById("termInput")?.focus();
+}
+function termPrint(msg, cls = "") {
+  const log = document.getElementById("termLog"); if (!log) return;
+  const line = document.createElement("div"); if (cls) line.className = cls;
+  line.textContent = msg; log.appendChild(line); log.scrollTop = log.scrollHeight;
+}
+function termClear() { document.getElementById("termLog").innerHTML = ""; }
+
+// Explorer Context Menu (Rename, Copy, Move, Delete, Download)
+document.addEventListener("click", (e) => {
+  const m = document.getElementById("ctxMenu");
+  if (m && !e.target.closest(".ctx-menu") && !e.target.closest(".tree-menu-btn")) m.classList.remove("open");
+});
+
+function openCtxMenu(ev, kind, target) {
+  ev.stopPropagation();
+  const m = document.getElementById("ctxMenu");
+  const esc = target.replace(/'/g, "\\'");
+  if (kind === "file") {
+    m.innerHTML = `
+      <button class="ctx-item" onclick="closeCtx();openFileTab('${esc}')">📄 Buka</button>
+      <button class="ctx-item" onclick="closeCtx();renameFile('${esc}')">✏️ Rename</button>
+      <button class="ctx-item" onclick="closeCtx();copyFile('${esc}')">📋 Salin (Duplicate)</button>
+      <button class="ctx-item" onclick="closeCtx();moveFile('${esc}')">📦 Pindah ke Folder…</button>
+      <button class="ctx-item" onclick="closeCtx();downloadPath('${esc}')">💾 Download</button>
+      <button class="ctx-item danger" onclick="closeCtx();deleteFile('${esc}')">🗑 Hapus File</button>
+    `;
+  } else {
+    m.innerHTML = `
+      <button class="ctx-item" onclick="closeCtx();createFileInFolder('${esc}')">+ File di ${target}/</button>
+      <button class="ctx-item" onclick="closeCtx();renameFolder('${esc}')">✏️ Rename Folder</button>
+      <button class="ctx-item danger" onclick="closeCtx();deleteFolder('${esc}')">🗑 Hapus Folder</button>
+    `;
+  }
+  m.style.left = Math.min(window.innerWidth - 170, ev.clientX) + "px";
+  m.style.top = Math.min(window.innerHeight - 210, ev.clientY) + "px";
+  m.classList.add("open");
+}
+function closeCtx() { document.getElementById("ctxMenu").classList.remove("open"); }
+
+function ensureParentFolder(path) {
+  if (path.includes("/")) {
+    const dir = path.split("/")[0];
+    if (dir && !vfs.folders.includes(dir)) vfs.folders.push(dir);
+  }
+}
+function createFileInFolder(dir) {
+  const n = prompt(`Nama file baru di dalam ${dir}/:`, "script.js");
+  if (!n) return;
+  const full = dir + "/" + n.trim().replace(/^\/+/, "");
+  if (!(full in vfs.files)) vfs.files[full] = `// ${full}\n`;
+  openFileTab(full); scheduleAutoSave("create " + full);
+}
+function renameFile(oldPath) {
+  const np = prompt("Nama/path baru:", oldPath);
+  if (!np || np.trim() === oldPath) return;
+  const clean = np.trim().replace(/^\/+/, "");
+  ensureParentFolder(clean);
+  vfs.files[clean] = vfs.files[oldPath];
+  delete vfs.files[oldPath];
+  openTabs = openTabs.map(t => t === oldPath ? clean : t);
+  if (activeTab === oldPath) openFileTab(clean); else renderExplorer();
+  renderTabs(); scheduleAutoSave(`rename ${oldPath} -> ${clean}`);
+}
+function copyFile(srcPath) {
+  const dot = srcPath.lastIndexOf(".");
+  const defName = dot > 0 ? srcPath.slice(0, dot) + "_copy" + srcPath.slice(dot) : srcPath + "_copy";
+  const dst = prompt("Salin ke path:", defName);
+  if (!dst) return;
+  const clean = dst.trim().replace(/^\/+/, "");
+  ensureParentFolder(clean);
+  vfs.files[clean] = vfs.files[srcPath];
+  openFileTab(clean); scheduleAutoSave(`copy ${srcPath} -> ${clean}`);
+}
+function moveFile(srcPath) {
+  const baseName = srcPath.split("/").pop();
+  const folderList = vfs.folders.length ? vfs.folders.join(", ") : "(belum ada folder)";
+  const destDir = prompt(`Pindah "${baseName}" ke folder mana?\nTersedia: ${folderList}\n(Kosongkan untuk pindah ke root)`, "");
+  if (destDir === null) return;
+  const d = destDir.trim().replace(/\/+$/, "");
+  const clean = d ? d + "/" + baseName : baseName;
+  if (d && !vfs.folders.includes(d)) vfs.folders.push(d);
+  vfs.files[clean] = vfs.files[srcPath];
+  delete vfs.files[srcPath];
+  openTabs = openTabs.map(t => t === srcPath ? clean : t);
+  if (activeTab === srcPath) openFileTab(clean); else renderExplorer();
+  renderTabs(); scheduleAutoSave(`move ${srcPath} -> ${clean}`);
+}
+function deleteFile(path) {
+  if (!confirm(`Hapus file "${path}"?`)) return;
+  delete vfs.files[path];
+  closeTab(path);
+  renderExplorer();
+  scheduleAutoSave("delete " + path);
+}
+function downloadPath(path) {
+  const blob = new Blob([vfs.files[path] || ""], { type: "text/plain" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = path.split("/").pop(); a.click();
+}
+function renameFolder(oldDir) {
+  const nd = prompt("Nama folder baru:", oldDir);
+  if (!nd) return;
+  const clean = nd.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+  if (!clean || clean === oldDir) return;
+  vfs.folders = vfs.folders.map(f => f === oldDir ? clean : f);
+  const nextFiles = {};
+  Object.entries(vfs.files).forEach(([k, v]) => {
+    if (k.startsWith(oldDir + "/")) nextFiles[clean + k.slice(oldDir.length)] = v;
+    else nextFiles[k] = v;
+  });
+  vfs.files = nextFiles;
+  openTabs = openTabs.map(t => t.startsWith(oldDir + "/") ? clean + t.slice(oldDir.length) : t);
+  if (activeTab.startsWith(oldDir + "/")) activeTab = clean + activeTab.slice(oldDir.length);
+  renderExplorer(); renderTabs(); scheduleAutoSave(`rename folder ${oldDir} -> ${clean}`);
+}
+function deleteFolder(dir) {
+  if (!confirm(`Hapus folder "${dir}/" beserta semua file di dalamnya?`)) return;
+  vfs.folders = vfs.folders.filter(f => f !== dir);
+  Object.keys(vfs.files).forEach(k => { if (k.startsWith(dir + "/")) { delete vfs.files[k]; openTabs = openTabs.filter(t => t !== k); } });
+  if (activeTab.startsWith(dir + "/")) openWelcomeTab();
+  renderExplorer(); renderTabs(); scheduleAutoSave("rmdir " + dir);
+}
+
+// Mini Python sandbox interpreter (print, vars, math, len, range, simple expressions)
+function runMiniPython(code) {
+  const lines = code.split(/\r?\n/);
+  const env = {};
+  const out = [];
+  const evalPy = (expr) => {
+    let e = expr.trim()
+      .replace(/\bTrue\b/g, "true").replace(/\bFalse\b/g, "false").replace(/\bNone\b/g, "null")
+      .replace(/\blen\(/g, "((x)=>x.length)(")
+      .replace(/\bstr\(/g, "String(").replace(/\bint\(/g, "parseInt(").replace(/\bfloat\(/g, "parseFloat(")
+      .replace(/\*\*/g, "**");
+    const keys = Object.keys(env), vals = keys.map(k => env[k]);
+    return Function(...keys, `"use strict"; return (${e});`)(...vals);
+  };
+  for (let raw of lines) {
+    const ln = raw.trim();
+    if (!ln || ln.startsWith("#")) continue;
+    const pm = ln.match(/^print\((.*)\)$/);
+    if (pm) {
+      const val = pm[1].trim();
+      if (!val) { out.push(""); continue; }
+      const parts = val.split(/,(?=(?:[^"']*["'][^"']*["'])*[^"']*$)/).map(p => String(evalPy(p)));
+      out.push(parts.join(" "));
+      continue;
+    }
+    const am = ln.match(/^([a-zA-Z_]\w*)\s*=\s*(.+)$/);
+    if (am) { env[am[1]] = evalPy(am[2]); continue; }
+    const res = evalPy(ln);
+    if (res !== undefined) out.push(String(res));
+  }
+  return out;
+}
+
+// Real JS / Node runner inside WebView
+function runMiniJs(code) {
+  const out = [];
+  const fakeConsole = {
+    log: (...a) => out.push(a.map(x => typeof x === "object" ? JSON.stringify(x) : String(x)).join(" ")),
+    error: (...a) => out.push("ERR: " + a.join(" ")),
+    warn: (...a) => out.push("WARN: " + a.join(" "))
+  };
+  const ret = Function("console", "vfs", `"use strict";\n${code}`)(fakeConsole, vfs);
+  if (out.length === 0 && ret !== undefined) out.push(String(ret));
+  return out;
+}
+
+function runTermCmd() {
+  const inp = document.getElementById("termInput");
+  const raw = inp.value.trim(); inp.value = ""; if (!raw) return;
+  termPrint("drender:~$ " + raw, "t-warn");
+  const parts = raw.split(/\s+/), cmd = parts[0].toLowerCase(), arg = raw.slice(parts[0].length).trim();
+
+  if (cmd === "help") {
+    termPrint("CMD/Shell: ls | dir | pwd | echo | cat/type <file> | touch <file> | mkdir/md <dir> | rmdir <dir> | rm/del <file> | cp/copy <a> <b> | mv/move/ren <a> <b> | open <file> | preview | welcome | save | coins | whoami | clear/cls");
+    termPrint("Runtime:   npm (-v/init/install/list/run) | python -V | python -c \"print(2+2)\" | python <file.py> | node -v | node <file.js> | js <kode>");
+  } else if (cmd === "ls" || cmd === "dir") {
+    if (!vfs.folders.length && !Object.keys(vfs.files).length) termPrint("(Explorer kosong)");
+    else {
+      if (vfs.folders.length) termPrint("Folders: " + vfs.folders.map(f => f + "/").join("  "));
+      if (Object.keys(vfs.files).length) termPrint("Files:\n  " + Object.keys(vfs.files).sort().join("\n  "));
+    }
+  } else if (cmd === "pwd") {
+    termPrint("/d-render/workspace");
+  } else if (cmd === "echo") {
+    termPrint(arg);
+  } else if (cmd === "cat" || cmd === "type") {
+    if (!arg || !(arg in vfs.files)) termPrint("File tidak ditemukan: " + arg, "t-err");
+    else termPrint(vfs.files[arg]);
+  } else if (cmd === "touch") {
+    if (!arg) return termPrint("Pakai: touch path/file.js", "t-err");
+    ensureParentFolder(arg);
+    if (!(arg in vfs.files)) vfs.files[arg] = "";
+    openFileTab(arg); scheduleAutoSave("touch " + arg);
+  } else if (cmd === "mkdir" || cmd === "md") {
+    if (!arg) return termPrint("Pakai: mkdir nama_folder", "t-err");
+    const d = arg.replace(/[^a-zA-Z0-9_-]/g, ""); if (d && !vfs.folders.includes(d)) vfs.folders.push(d);
+    renderExplorer(); scheduleAutoSave("mkdir " + d);
+  } else if (cmd === "rmdir") {
+    if (!arg || !vfs.folders.includes(arg)) termPrint("Folder tidak ditemukan: " + arg, "t-err");
+    else deleteFolder(arg);
+  } else if (cmd === "rm" || cmd === "del") {
+    if (!arg || !(arg in vfs.files)) termPrint("File tidak ada: " + arg, "t-err");
+    else { delete vfs.files[arg]; closeTab(arg); renderExplorer(); scheduleAutoSave("rm " + arg); }
+  } else if (cmd === "cp" || cmd === "copy") {
+    const [a, b] = parts.slice(1);
+    if (!a || !b || !(a in vfs.files)) return termPrint("Pakai: cp <sumber> <tujuan>", "t-err");
+    ensureParentFolder(b); vfs.files[b] = vfs.files[a]; renderExplorer(); scheduleAutoSave(`cp ${a} ${b}`);
+  } else if (cmd === "mv" || cmd === "move" || cmd === "ren" || cmd === "rename") {
+    const [a, b] = parts.slice(1);
+    if (!a || !b || !(a in vfs.files)) return termPrint("Pakai: mv <lama> <baru>", "t-err");
+    ensureParentFolder(b); vfs.files[b] = vfs.files[a]; delete vfs.files[a];
+    openTabs = openTabs.map(t => t === a ? b : t);
+    if (activeTab === a) activeTab = b;
+    renderExplorer(); renderTabs(); scheduleAutoSave(`mv ${a} ${b}`);
+  } else if (cmd === "python" || cmd === "py") {
+    if (arg === "-V" || arg === "--version") termPrint("Python 3.11 (D-Render built-in sandbox)", "t-ok");
+    else if (arg.startsWith("-c ")) {
+      try { runMiniPython(arg.slice(3).replace(/^["']|["']$/g, "")).forEach(l => termPrint(l, "t-ok")); }
+      catch (e) { termPrint("PythonError: " + e.message, "t-err"); }
+    } else if (arg in vfs.files) {
+      try { runMiniPython(vfs.files[arg]).forEach(l => termPrint(l, "t-ok")); }
+      catch (e) { termPrint("PythonError: " + e.message, "t-err"); }
+    } else termPrint("Pakai: python -V | python -c \"print(2+2)\" | python file.py", "t-err");
+  } else if (cmd === "node" || cmd === "js") {
+    if (arg === "-v" || arg === "--version") termPrint("Node.js v20 (WebView JS Engine)", "t-ok");
+    else if (cmd === "node" && arg in vfs.files) {
+      try { runMiniJs(vfs.files[arg]).forEach(l => termPrint(l, "t-ok")); }
+      catch (e) { termPrint("JSError: " + e.message, "t-err"); }
+    } else if (arg) {
+      try { runMiniJs(arg).forEach(l => termPrint(l, "t-ok")); }
+      catch (e) { termPrint("JSError: " + e.message, "t-err"); }
+    } else termPrint("Pakai: node -v | node file.js | js console.log(1+2)", "t-err");
+  } else if (cmd === "npm") {
+    const sub = (parts[1] || "").toLowerCase();
+    const pkg = parts.slice(2).filter(x => !x.startsWith("-")).join(" ").trim();
+    const loadPkg = () => {
+      try { return JSON.parse(vfs.files["package.json"] || "{}"); } catch { return {}; }
+    };
+    const savePkg = (obj) => {
+      vfs.files["package.json"] = JSON.stringify(obj, null, 2) + "\n";
+      renderExplorer(); scheduleAutoSave("package.json");
+    };
+    if (arg === "-v" || arg === "--version" || sub === "-v") {
+      termPrint("10.8.2 (D-Render WebView package manager)", "t-ok");
+    } else if (sub === "init") {
+      const p = {
+        name: "d-render-project", version: "1.0.0",
+        main: "src/main.js",
+        scripts: { start: "src/main.js" },
+        dependencies: {}
+      };
+      savePkg(p);
+      openFileTab("package.json");
+      termPrint("Created package.json!", "t-ok");
+    } else if (sub === "install" || sub === "i" || sub === "add") {
+      if (!pkg) {
+        if (!vfs.files["package.json"]) return termPrint("package.json belum ada — ketik: npm init -y", "t-err");
+        const p = loadPkg();
+        const deps = Object.keys(p.dependencies || {});
+        termPrint(`Checked ${deps.length} package(s) di package.json.`, "t-ok");
+      } else {
+        const p = vfs.files["package.json"] ? loadPkg() : { name: "d-render-project", version: "1.0.0", scripts: {}, dependencies: {} };
+        if (!p.dependencies) p.dependencies = {};
+        p.dependencies[pkg] = "latest";
+        savePkg(p);
+        termPrint(`+ ${pkg}@latest dicatat di package.json (catatan: WebView tidak install binary native npm).`, "t-ok");
+      }
+    } else if (sub === "uninstall" || sub === "remove" || sub === "rm") {
+      const p = loadPkg();
+      if (p.dependencies && pkg in p.dependencies) {
+        delete p.dependencies[pkg];
+        savePkg(p);
+        termPrint(`Removed ${pkg} dari package.json.`, "t-warn");
+      } else termPrint(`Package "${pkg}" tidak ditemukan di package.json.`, "t-err");
+    } else if (sub === "list" || sub === "ls") {
+      const p = loadPkg();
+      const entries = Object.entries(p.dependencies || {});
+      termPrint(entries.length ? entries.map(([k, v]) => `├── ${k}@${v}`).join("\n") : "(dependencies kosong)");
+    } else if (sub === "run") {
+      const p = loadPkg();
+      const target = p.scripts?.[pkg];
+      if (!target) return termPrint(`Script "${pkg}" tidak ada di package.json.`, "t-err");
+      if (target in vfs.files) {
+        try { runMiniJs(vfs.files[target]).forEach(l => termPrint(l, "t-ok")); }
+        catch (e) { termPrint("JSError: " + e.message, "t-err"); }
+      } else termPrint(`Menjalankan script: ${target}`, "t-ok");
+    } else {
+      termPrint("Pakai: npm -v | npm init -y | npm install <pkg> | npm uninstall <pkg> | npm list | npm run <script>", "t-err");
+    }
+  } else if (cmd === "open") { if (arg in vfs.files) openFileTab(arg); else termPrint("File tidak ada: " + arg, "t-err"); }
+  else if (cmd === "preview") openPreviewTab();
+  else if (cmd === "welcome") openWelcomeTab();
+  else if (cmd === "save") scheduleAutoSave("manual save");
+  else if (cmd === "coins") termPrint("Saldo Koin: " + (getCoins().balance || 0).toLocaleString("id-ID"), "t-ok");
+  else if (cmd === "whoami") termPrint("LyzG · D-Render Studio v0.10.1");
+  else if (cmd === "clear" || cmd === "cls") termClear();
+  else termPrint("Perintah tidak dikenal: " + cmd + " (ketik 'help')", "t-err");
+}
+
+function applyAiExplorerActions(reply) {
+  let clean = reply; const actions = [];
+  clean = clean.replace(/\[\[MKDIR:([^\]]+)\]\]/g, (_, dir) => {
+    const d = dir.trim().replace(/[^a-zA-Z0-9_-]/g, "");
+    if (d && !vfs.folders.includes(d)) vfs.folders.push(d);
+    actions.push("mkdir " + d); termPrint("[AI] mkdir " + d + "/", "t-ok"); return "";
+  });
+  clean = clean.replace(/\[\[WRITE_FILE:([^\]]+)\]\]\n?([\s\S]*?)\[\[\/WRITE_FILE\]\]/g, (_, p, content) => {
+    const path = p.trim().replace(/^\/+/, ""); if (!path) return "";
+    if (path.includes("/")) { const d = path.split("/")[0]; if (!vfs.folders.includes(d)) vfs.folders.push(d); }
+    vfs.files[path] = content.trimEnd() + "\n";
+    actions.push("tulis " + path); termPrint("[AI] write " + path + " (" + content.length + " chars)", "t-ok");
+    openFileTab(path); return "";
+  });
+  clean = clean.replace(/\[\[DELETE_FILE:([^\]]+)\]\]/g, (_, p) => {
+    const path = p.trim();
+    if (path in vfs.files) { delete vfs.files[path]; closeTab(path); actions.push("hapus " + path); termPrint("[AI] delete " + path, "t-warn"); }
+    return "";
+  });
+  if (clean.includes("[[OPEN_PREVIEW]]")) { clean = clean.replace(/\[\[OPEN_PREVIEW\]\]/g, ""); openPreviewTab(); actions.push("buka Preview"); }
+  if (actions.length) { renderExplorer(); scheduleAutoSave("AI: " + actions.join(", ")); }
+  return { text: clean.trim(), actions };
+}
+
 // Render Explorer Tree
 function extClass(name) {
   if (name.endsWith(".txt") || name.endsWith(".md")) return ["TXT", "ext-txt"];
@@ -908,24 +1379,41 @@ function renderExplorer() {
   let html = "";
   Object.keys(folderMap).forEach(dir => {
     const col = !!collapsedFolders[dir];
-    html += `<button class="tree-folder" onclick="toggleFolder('${dir}')">${col ? "▸" : "▾"} 📁 ${dir}/</button>`;
+    html += `<div class="tree-row">
+      <button class="tree-folder" onclick="toggleFolder('${dir}')">${col ? "▸" : "▾"} 📁 ${dir}/</button>
+      <button class="tree-menu-btn" onclick="openCtxMenu(event,'folder','${dir}')" title="Aksi folder">⋮</button>
+    </div>`;
     html += `<div class="tree-children ${col ? "collapsed" : ""}">`;
     folderMap[dir].forEach(p => {
       const name = p.split("/").slice(1).join("/");
       const [tag, cls] = extClass(name);
-      html += `<button class="tree-file ${activeTab === p ? "active" : ""}" onclick="openFileTab('${p}')"><span class="f-ext ${cls}">${tag}</span>${name}</button>`;
+      html += `<div class="tree-row ${activeTab === p ? "active" : ""}">
+        <button class="tree-file ${activeTab === p ? "active" : ""}" onclick="openFileTab('${p}')"><span class="f-ext ${cls}">${tag}</span>${name}</button>
+        <button class="tree-menu-btn" onclick="openCtxMenu(event,'file','${p}')" title="Aksi file">⋮</button>
+      </div>`;
     });
     html += `</div>`;
   });
 
   rootFiles.forEach(p => {
     const [tag, cls] = extClass(p);
-    html += `<button class="tree-file ${activeTab === p ? "active" : ""}" style="padding-left:8px" onclick="openFileTab('${p}')"><span class="f-ext ${cls}">${tag}</span>${p}</button>`;
+    html += `<div class="tree-row ${activeTab === p ? "active" : ""}">
+      <button class="tree-file ${activeTab === p ? "active" : ""}" style="padding-left:8px" onclick="openFileTab('${p}')"><span class="f-ext ${cls}">${tag}</span>${p}</button>
+      <button class="tree-menu-btn" onclick="openCtxMenu(event,'file','${p}')" title="Aksi file">⋮</button>
+    </div>`;
   });
 
+  if (Object.keys(folderMap).length === 0 && rootFiles.length === 0) {
+    html += `<div style="padding:14px 8px;text-align:center;color:var(--text-mute);font-size:11px;line-height:1.5">
+      <div style="font-size:20px;margin-bottom:4px">📂</div>
+      <strong>Explorer Kosong</strong><br/>
+      Klik <b>+</b> buat file baru, pilih template di <b>Welcome</b>, atau install plugin di menu 🧩.
+    </div>`;
+  }
   html += `<div class="sb-section">
     <div class="sb-label">Preview &amp; Saved</div>
-    <button class="tree-file ${activeTab === "__PREVIEW__" ? "active" : ""}" style="padding-left:8px" onclick="openPreviewTab()"><span class="f-ext ext-html">3D</span>Live Preview</button>
+    <button class="tree-file ${activeTab === "__WELCOME__" ? "active" : ""}" style="padding-left:8px" onclick="openWelcomeTab()"><span class="f-ext ext-json">HI</span>Welcome</button>
+    ${Object.keys(vfs.files).length ? `<button class="tree-file ${activeTab === "__PREVIEW__" ? "active" : ""}" style="padding-left:8px" onclick="openPreviewTab()"><span class="f-ext ext-html">3D</span>Live Preview</button>` : `<div style="padding:4px 8px;font-size:10px;color:var(--text-mute)">Preview terkunci (Explorer kosong)</div>`}
     <div id="androidProjectsBox"></div>
   </div>`;
   tree.innerHTML = html;
@@ -948,6 +1436,7 @@ function createNewFile() {
   }
   if (!vfs.files[clean]) vfs.files[clean] = `// File baru: ${clean}\n`;
   openFileTab(clean);
+  scheduleAutoSave("new file " + clean);
 }
 
 function createNewFolder() {
@@ -957,6 +1446,7 @@ function createNewFolder() {
   if (clean && !vfs.folders.includes(clean)) {
     vfs.folders.push(clean);
     renderExplorer();
+    scheduleAutoSave("new folder " + clean);
   }
 }
 
@@ -965,8 +1455,10 @@ function renderTabs() {
   const bar = document.getElementById("tabBar");
   bar.innerHTML = openTabs.map(t => {
     const isPrev = t === "__PREVIEW__";
-    const label = isPrev ? "▶ Preview 3D" : t.split("/").pop();
-    return `<div class="tab ${activeTab === t ? "active" : ""}" onclick="${isPrev ? "openPreviewTab()" : `openFileTab('${t}')`}">
+    const isWel = t === "__WELCOME__";
+    const label = isWel ? "👋 Welcome" : isPrev ? "▶ Preview 3D" : t.split("/").pop();
+    const oc = isWel ? "openWelcomeTab()" : isPrev ? "openPreviewTab()" : `openFileTab('${t}')`;
+    return `<div class="tab ${activeTab === t ? "active" : ""}" onclick="${oc}">
       <span>${label}</span>
       ${openTabs.length > 1 ? `<button class="tab-close" onclick="event.stopPropagation();closeTab('${t}')">×</button>` : ""}
     </div>`;
@@ -976,6 +1468,7 @@ function renderTabs() {
 function openFileTab(path) {
   if (!openTabs.includes(path)) openTabs.push(path);
   activeTab = path;
+  document.getElementById("welcomeWrap").classList.add("hidden");
   document.getElementById("codeWrap").classList.remove("hidden");
   document.getElementById("previewWrap").classList.add("hidden");
   const ed = document.getElementById("codeEditor");
@@ -988,8 +1481,14 @@ function openFileTab(path) {
 }
 
 function openPreviewTab() {
+  if (Object.keys(vfs.files).length === 0) {
+    termPrint("[PREVIEW] Explorer kosong — belum ada file untuk di-preview.", "t-warn");
+    addChat("ai", "Preview belum bisa dibuka karena **Explorer masih kosong**. Buat file dulu, pakai template dari **Welcome**, atau suruh AI membuatkan file!");
+    return;
+  }
   if (!openTabs.includes("__PREVIEW__")) openTabs.push("__PREVIEW__");
   activeTab = "__PREVIEW__";
+  document.getElementById("welcomeWrap").classList.add("hidden");
   document.getElementById("codeWrap").classList.add("hidden");
   document.getElementById("previewWrap").classList.remove("hidden");
   document.getElementById("breadcrumbText").textContent = "D-Render / Live 3D Preview";
@@ -1038,7 +1537,7 @@ const ed = document.getElementById("codeEditor");
 ed.addEventListener("input", () => {
   if (activeTab !== "__PREVIEW__") {
     vfs.files[activeTab] = ed.value;
-    document.getElementById("saveStatus").textContent = "Tersimpan otomatis";
+    scheduleAutoSave();
   }
   updateGutter();
 });
@@ -1065,7 +1564,18 @@ function runSearch() {
     : "Tidak ada hasil.";
 }
 
-// Plugins
+// Plugins (must install before using!)
+function isPluginReady(id) {
+  const p = pluginsData.find(x => x.id === id);
+  return !!(p && p.installed && p.on);
+}
+function requirePlugin(id, label) {
+  if (isPluginReady(id)) return true;
+  switchSideView("plugins", document.querySelector('[data-view="plugins"]'));
+  addChat("ai", `🧩 Plugin **${label}** belum di-install/aktifkan. Buka panel Plugins di kiri lalu klik **Install** dulu ya!`);
+  termPrint("[PLUGIN] Butuh install: " + label, "t-warn");
+  return false;
+}
 function renderPlugins() {
   const el = document.getElementById("pluginsList");
   el.innerHTML = pluginsData.map((p, idx) => `
@@ -1077,28 +1587,82 @@ function renderPlugins() {
       <div class="plugin-meta">${p.desc}</div>
       ${p.soon
         ? `<button class="toggle-btn" disabled>Segera Hadir</button>`
-        : `<button class="toggle-btn ${p.on ? "on" : ""}" onclick="togglePlugin(${idx})">${p.on ? "● Aktif" : "○ Nonaktif"}</button>`
+        : !p.installed
+          ? `<button class="toggle-btn" style="background:var(--accent);color:#fff;border-color:var(--accent)" onclick="installPlugin(${idx})">⬇ Install</button>`
+          : `<div style="display:flex;gap:5px;margin-top:5px">
+              <button class="toggle-btn ${p.on ? "on" : ""}" style="margin-top:0;flex:1" onclick="togglePlugin(${idx})">${p.on ? "● Aktif" : "○ Nonaktif"}</button>
+              <button class="toggle-btn" style="margin-top:0" onclick="uninstallPlugin(${idx})" title="Uninstall">🗑</button>
+            </div>`
       }
     </div>
   `).join("");
 }
-
-function togglePlugin(idx) {
+function installPlugin(idx) {
   const p = pluginsData[idx];
-  if (p.soon) return;
-  p.on = !p.on;
-  if (p.id === "ps3_semi" && p.on) {
+  if (!p || p.soon || p.installed) return;
+  termPrint("[PLUGIN] Menginstall " + p.name + "...", "t-warn");
+  p.installed = true;
+  p.on = true;
+  if (p.id === "ps3_semi") {
     selectedTier = "ps3_semi";
-    pluginsData.find(x => x.id === "ps1_photobash").on = false;
-  } else if (p.id === "ps1_photobash" && p.on) {
+    const p1 = pluginsData.find(x => x.id === "ps1_photobash");
+    if (p1) p1.on = false;
+  } else if (p.id === "ps1_photobash") {
     selectedTier = "ps1_photobash";
-    pluginsData.find(x => x.id === "ps3_semi").on = false;
+    const p3 = pluginsData.find(x => x.id === "ps3_semi");
+    if (p3) p3.on = false;
   }
   updateTierUI();
   renderPlugins();
-  vfs.files["plugins/enabled.json"] = JSON.stringify(
-    Object.fromEntries(pluginsData.map(x => [x.id, x.on])), null, 2
-  );
+  savePluginsState();
+  termPrint("[PLUGIN] ✅ " + p.name + " terpasang & aktif!", "t-ok");
+  addChat("ai", `✅ Plugin "${p.name}" sudah terpasang dan siap dipakai!`);
+}
+function uninstallPlugin(idx) {
+  const p = pluginsData[idx];
+  if (!p) return;
+  p.installed = false;
+  p.on = false;
+  renderPlugins();
+  savePluginsState();
+  termPrint("[PLUGIN] Dihapus: " + p.name, "t-warn");
+}
+function savePluginsState() {
+  localStorage.setItem("dr_plugins_v09", JSON.stringify(
+    pluginsData.map(x => ({ id: x.id, installed: !!x.installed, on: !!x.on }))
+  ));
+  if (vfs.folders.includes("plugins")) {
+    vfs.files["plugins/enabled.json"] = JSON.stringify(
+      Object.fromEntries(pluginsData.map(x => [x.id, { installed: !!x.installed, enabled: !!x.on }])), null, 2
+    );
+  }
+  scheduleAutoSave();
+}
+function loadPluginsState() {
+  try {
+    const arr = JSON.parse(localStorage.getItem("dr_plugins_v09") || "[]");
+    arr.forEach(saved => {
+      const p = pluginsData.find(x => x.id === saved.id);
+      if (p) { p.installed = !!saved.installed; p.on = !!saved.on; }
+    });
+  } catch {}
+}
+function togglePlugin(idx) {
+  const p = pluginsData[idx];
+  if (!p || p.soon || !p.installed) return;
+  p.on = !p.on;
+  if (p.id === "ps3_semi" && p.on) {
+    selectedTier = "ps3_semi";
+    const p1 = pluginsData.find(x => x.id === "ps1_photobash");
+    if (p1) p1.on = false;
+  } else if (p.id === "ps1_photobash" && p.on) {
+    selectedTier = "ps1_photobash";
+    const p3 = pluginsData.find(x => x.id === "ps3_semi");
+    if (p3) p3.on = false;
+  }
+  updateTierUI();
+  renderPlugins();
+  savePluginsState();
   if (activeTab === "__PREVIEW__") reloadPreview();
 }
 
@@ -1126,7 +1690,7 @@ function toggleChat() {
 }
 
 // Face Upload
-function triggerFaceUpload() { document.getElementById("faceInput").click(); }
+function triggerFaceUpload() { if (!requirePlugin("npc_face_mapper", "NPC Face Mapper")) return; document.getElementById("faceInput").click(); }
 document.getElementById("faceInput").addEventListener("change", (e) => {
   const file = e.target.files[0];
   if (!file) return;
@@ -1324,11 +1888,12 @@ async function callByokAi(userText) {
   const activeCfg = cfg.baseUrl ? cfg : { provider: "dace", baseUrl: "https://ai.lyz-creator.my.id/v1", model: "lyz-dace", apiKey: "" };
   if (!activeCfg.baseUrl) return null;
   const endpoint = activeCfg.baseUrl.replace(/\/+$/, "") + "/chat/completions";
-  const activeContext = activeTab === "__PREVIEW__"
-    ? `Tab aktif: Live Preview (${activeAppType}, ${selectedTier}). naskah.txt:\n${(vfs.files["naskah.txt"]||"").slice(0,800)}`
-    : `File aktif: ${activeTab}\nIsi:\n${(vfs.files[activeTab]||"").slice(0,1200)}`;
+  const fileList = Object.keys(vfs.files).sort().join(", ");
+  const folderList = vfs.folders.join(", ");
+  const activeContext = `Folder Explorer: ${folderList}\nFile Explorer: ${fileList}\nFile aktif (${activeTab}):\n${(vfs.files[activeTab]||"").slice(0,1500)}`;
+  const toolGuide = "Kamu PUNYA AKSES LANGSUNG ke Explorer D-Render melalui tag aksi:\n- Buat folder: [[MKDIR:nama_folder]]\n- Tulis/edit file: [[WRITE_FILE:path/file.ext]]\nisi lengkap file\n[[/WRITE_FILE]]\n- Hapus file: [[DELETE_FILE:path/file.ext]]\n- Buka preview: [[OPEN_PREVIEW]]\nGunakan tag tersebut kapan pun user meminta bikin/edit/hapus file di Explorer.";
   const messages = [
-    { role: "system", content: "Kamu adalah AI Assistant di dalam D-Render Studio (IDE Android by LyzG untuk bikin Game 3D PS1/PS3, APK Jualan/Kasir, Tools, dan Landing Page). Jawab singkat, jelas, praktis, Bahasa Indonesia santai.\n" + activeContext },
+    { role: "system", content: "Kamu adalah AI Assistant di dalam D-Render Studio v0.10.1 (IDE Android by LyzG). Jawab singkat, jelas, Bahasa Indonesia santai.\n" + toolGuide + "\n\n" + activeContext },
     ...chatHistory.slice(-6),
     { role: "user", content: userText }
   ];
@@ -1346,6 +1911,22 @@ async function callByokAi(userText) {
 
 function localSmartReply(q) {
   const low = q.toLowerCase();
+  if (/daftar file|list file|cek explorer|isi explorer|\bls\b/.test(low)) {
+    return "Folder: " + vfs.folders.map(f=>f+"/").join(", ") + "\nFile:\n• " + Object.keys(vfs.files).sort().join("\n• ");
+  }
+  const mkMatch = q.match(/buat(?:kan)?\s+file\s+([\w./-]+)/i);
+  if (mkMatch) {
+    const p = mkMatch[1];
+    if (p.includes("/")) { const d = p.split("/")[0]; if (!vfs.folders.includes(d)) vfs.folders.push(d); }
+    vfs.files[p] = `// Dibuat oleh AI Explorer\n`;
+    openFileTab(p); scheduleAutoSave("AI create " + p);
+    return `✅ File "${p}" sudah dibuat di Explorer & dibuka di Editor!`;
+  }
+  const readMatch = q.match(/baca\s+file\s+([\w./-]+)/i);
+  if (readMatch) {
+    const p = readMatch[1];
+    return (p in vfs.files) ? `Isi ${p}:\n` + vfs.files[p].slice(0, 600) : `File "${p}" tidak ada di Explorer.`;
+  }
   if (/apk|html|build|export/.test(low)) {
     return "D-Render menghasilkan proyek dalam format HTML5 single-file offline (jalan cepat di WebView HP). Untuk dijadikan file .APK asli, ekspor paket proyek lalu build lewat GitHub Actions / Android Studio seperti repo D-Render kamu.";
   }
@@ -1393,9 +1974,10 @@ async function sendChat() {
     log.appendChild(thinking);
     log.scrollTop = log.scrollHeight;
     try {
-      const reply = await callByokAi(q);
-      thinking.textContent = reply;
-      chatHistory.push({ role: "assistant", content: reply });
+      const rawReply = await callByokAi(q);
+      const parsed = applyAiExplorerActions(rawReply);
+      thinking.textContent = parsed.text || ("✅ Aksi Explorer dijalankan: " + parsed.actions.join(", "));
+      chatHistory.push({ role: "assistant", content: rawReply });
       return;
     } catch (err) {
       const fallback = localSmartReply(q);
@@ -1412,13 +1994,28 @@ async function sendChat() {
 
 // Init IDE
 loadSettings();
+loadPluginsState();
 updateCoinUI();
 updateTierUI();
 renderPlugins();
 renderTabs();
+const hadSave = loadAutoSavedWorkspace();
+if (document.getElementById("appTypeSelect")) document.getElementById("appTypeSelect").value = activeAppType;
 renderExplorer();
-openPreviewTab();
-addChat("ai", "Halo LyzG! D-Render Studio v0.7 sekarang bisa bikin Game 3D, APK Jualan/Kasir, APK Tools, & Landing Page! Pilih tipe di dropdown atas atau klik chip cepat.");
+const isReturning = localStorage.getItem(SEEN_KEY) === "1";
+if (!isReturning || Object.keys(vfs.files).length === 0) {
+  openWelcomeTab();
+  localStorage.setItem(SEEN_KEY, "1");
+} else if (hadSave && activeTab === "__WELCOME__") {
+  openWelcomeTab();
+} else if (hadSave && activeTab !== "__PREVIEW__" && vfs.files[activeTab]) {
+  openFileTab(activeTab);
+} else {
+  openPreviewTab();
+}
+termPrint("D-Render Studio v0.10.1 Terminal siap. Ketik 'help' untuk daftar perintah.", "t-ok");
+if (hadSave) termPrint("[AUTO-SAVE] Workspace terakhir dipulihkan.", "t-ok");
+addChat("ai", "Halo LyzG! Workspace baru masih kosong & semua plugin belum terpasang — buka menu 🧩 Plugins untuk Install fitur yang kamu butuhkan dulu, atau pilih template di tab Welcome.");
 </script>
 </body>
 </html>

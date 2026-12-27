@@ -46,7 +46,7 @@
   .titlebar {
     display: flex; align-items: center; justify-content: space-between;
     background: var(--bg-activity); border-bottom: 1px solid var(--border);
-    padding: 0 8px; gap: 8px; user-select: none;
+    padding: 0 max(10px, env(safe-area-inset-left)); gap: 8px; user-select: none;
   }
   .tb-left, .tb-center, .tb-right { display: flex; align-items: center; gap: 6px; min-width: 0; }
   .brand-pill {
@@ -222,7 +222,7 @@
   .gutter {
     width: 38px; flex: 0 0 38px; background: #0b0d12; border-right: 1px solid #181d2a;
     color: var(--text-mute); font-family: var(--font-mono); font-size: 11.5px; line-height: 1.55;
-    padding: 8px 6px 8px 0; text-align: right; overflow: hidden; user-select: none;
+    padding: 8px 6px 8px 0; text-align: right; overflow: hidden; user-select: none; white-space: pre;
   }
   #codeEditor {
     flex: 1; width: 100%; height: 100%; resize: none; border: none; outline: none;
@@ -335,7 +335,7 @@
   <header class="titlebar">
     <div class="tb-left">
       <div class="brand-pill"><span class="brand-dot">D</span> D-Render Studio</div>
-      <span class="tb-chip hide-sm">v0.5 · App & Game IDE</span>
+      <span class="tb-chip hide-sm">v0.5.1 · Fullscreen IDE</span>
     </div>
     <div class="tb-center">
       <select id="appTypeSelect" class="tb-chip" onchange="switchAppType(this.value)" style="cursor:pointer;color:#ffd166;font-weight:700">

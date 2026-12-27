@@ -162,6 +162,7 @@ class MainActivity : AppCompatActivity() {
                 putExtra(RenderService.EXTRA_SCRIPT, j.optString("script", ""))
                 putExtra(RenderService.EXTRA_CONTROLS, j.optString("controls", ""))
                 putExtra(RenderService.EXTRA_STYLE_TIER, styleTier)
+                putExtra(RenderService.EXTRA_APP_TYPE, j.optString("appType", "game"))
                 putExtra(RenderService.EXTRA_FACE_URL, j.optString("faceUrl", ""))
                 putExtra(RenderService.EXTRA_BASE_URL, j.optString("baseUrl", ""))
                 putExtra(RenderService.EXTRA_API_KEY, j.optString("apiKey", ""))

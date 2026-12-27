@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>D-Render Studio v0.3</title>
+<title>D-Render Studio v0.5</title>
 <style>
   :root {
     --bg-root: #0b0d12;
@@ -335,10 +335,16 @@
   <header class="titlebar">
     <div class="tb-left">
       <div class="brand-pill"><span class="brand-dot">D</span> D-Render Studio</div>
-      <span class="tb-chip hide-sm">v0.3 · Landscape IDE</span>
+      <span class="tb-chip hide-sm">v0.5 · App & Game IDE</span>
     </div>
     <div class="tb-center">
-      <span class="tb-chip" id="activeTierChip">Mode: PS1 Photo-Bashed (0 Koin)</span>
+      <select id="appTypeSelect" class="tb-chip" onchange="switchAppType(this.value)" style="cursor:pointer;color:#ffd166;font-weight:700">
+        <option value="game">🎮 Game 3D (PS1 / PS3)</option>
+        <option value="shop">🛒 APK Jualan / Kasir</option>
+        <option value="utility">🧰 APK Tools / Utilitas</option>
+        <option value="landing">🌐 Landing Page / Bio</option>
+      </select>
+      <span class="tb-chip hide-sm" id="activeTierChip">Mode: PS1 Lokal (0 Koin)</span>
     </div>
     <div class="tb-right">
       <button class="tb-btn" onclick="toggleSidebar()" title="Toggle Explorer">📁 Panel</button>
@@ -473,7 +479,9 @@
         <button class="sb-ico" onclick="clearChat()" title="Bersihkan chat">⌫</button>
       </div>
       <div class="chat-chips">
-        <button class="chip" onclick="quickAi('script')">Buatkan Naskah</button>
+        <button class="chip" onclick="quickAi('shop')">APK Jualan</button>
+        <button class="chip" onclick="quickAi('utility')">APK Tools</button>
+        <button class="chip" onclick="quickAi('script')">Naskah Game</button>
         <button class="chip" onclick="quickAi('ps1')">PS1 Lokal (0)</button>
         <button class="chip" onclick="quickAi('ps3')">PS3 (150)</button>
         <button class="chip" onclick="quickAi('audit')">AI Audit (2.000)</button>
@@ -507,11 +515,11 @@
 <!-- RENDER MODAL -->
 <div class="modal-bg" id="renderModal" onclick="if(event.target===this)closeRenderModal()">
   <div class="modal">
-    <h3>Pilih Mode Render Game</h3>
-    <p>File naskah &amp; konfigurasi dari Explorer akan dipakai langsung untuk membangun preview/game.</p>
+    <h3>Pilih Mode Build / Render</h3>
+    <p>Otomatis menyesuaikan tipe proyek aktif (Game 3D, APK Jualan/Kasir, Tools, atau Landing Page).</p>
     <button class="modal-opt" onclick="chooseRender('ps1')">
-      <strong>PS1 Photo-Bashed (System Render) — 0 Koin</strong>
-      <span>Cepat &amp; lokal. Tembok semen, toren air oranye, daun pisang pipih, dan NPC kaku berfoto wajah.</span>
+      <strong>System Render Lokal (Game / Toko / Tools) — 0 Koin</strong>
+      <span>Instan &amp; gratis. Bangun preview Game PS1, Toko Jualan, atau Tools langsung di HP.</span>
     </button>
     <button class="modal-opt" onclick="chooseRender('ps3')">
       <strong>Semi-Realistis Era PS3 — 150 Koin</strong>
@@ -560,9 +568,25 @@ export function initScene(tier, npcFaceUrl) {
     "assets/README.md": `# Assets
 Upload foto wajah NPC lewat tombol "Upload Wajah NPC" di tab Preview atau menu AI Chat.
 Tekstur otomatis di-resize & di-pixelate agar cocok dengan gaya PS1 Photo-Bashed.`,
+    "src/products.json": `[
+  { "id": 1, "name": "Kopi Susu Gula Aren", "price": 15000, "stock": 24, "cat": "Minuman" },
+  { "id": 2, "name": "Roti Bakar Cokelat", "price": 18000, "stock": 12, "cat": "Makanan" },
+  { "id": 3, "name": "Es Teh Kampul Jumbo", "price": 8000, "stock": 40, "cat": "Minuman" },
+  { "id": 4, "name": "Paket Hemat Sore", "price": 29000, "stock": 10, "cat": "Paket" }
+]`,
+    "src/app.config.json": `{
+  "appName": "Toko LyzG",
+  "whatsapp": "6281234567890",
+  "currency": "Rp",
+  "accent": "#ff5b36",
+  "features": ["katalog", "keranjang", "checkout_wa", "riwayat_lokal"]
+}`,
     "plugins/enabled.json": `{
   "ps1_photobash": true,
   "ps3_semi": false,
+  "shop_cart_wa": true,
+  "product_catalog_json": true,
+  "margin_calculator": true,
   "npc_face_mapper": true,
   "ai_script_writer": true,
   "audio_ambience": true,
@@ -572,6 +596,9 @@ Tekstur otomatis di-resize & di-pixelate agar cocok dengan gaya PS1 Photo-Bashed
 };
 
 const pluginsData = [
+  { id: "shop_cart_wa", name: "Keranjang & Checkout WA", desc: "Katalog, cart otomatis, & kirim pesanan ke WhatsApp.", badge: "0 Koin", free: true, on: true },
+  { id: "product_catalog_json", name: "Katalog Produk JSON", desc: "Baca daftar harga & stok langsung dari src/products.json.", badge: "Built-in", free: true, on: true },
+  { id: "margin_calculator", name: "Kalkulator HPP & Margin", desc: "Hitung modal, harga jual, dan laba bersih otomatis.", badge: "Built-in", free: true, on: true },
   { id: "ps1_photobash", name: "PS1 Photo-Bashed Shader", desc: "Tembok semen kusam, toren oranye, NPC low-poly kaku.", badge: "0 Koin", free: true, on: true },
   { id: "ps3_semi", name: "Semi-Realistis Era PS3", desc: "Shading lebih halus, resolusi tajam, vignette atmosferik.", badge: "150 Koin", free: false, on: false },
   { id: "npc_face_mapper", name: "NPC Face Mapper", desc: "Otomatis pixelate foto galeri ke wajah kepala NPC.", badge: "Built-in", free: true, on: true },
@@ -589,85 +616,225 @@ let collapsedFolders = {};
 // Build interactive PS1/PS3 Demo HTML
 function buildDemoGameHtml(tier, faceUrl) {
   const isPs3 = tier === "ps3_semi";
-  const w = isPs3 ? 640 : 320;
-  const h = isPs3 ? 360 : 180;
+  const w = isPs3 ? 640 : 480;
+  const h = isPs3 ? 360 : 270;
   const safeFace = JSON.stringify(faceUrl || "");
   return `<!doctype html><html><head><meta charset="utf-8"><style>
   html,body{margin:0;height:100%;overflow:hidden;background:#0a0b10;display:grid;place-items:center;font-family:monospace;color:#fff}
-  canvas{width:100%;height:100%;object-fit:contain;image-rendering:${isPs3 ? "auto" : "pixelated"}}
-  .hud{position:fixed;left:10px;bottom:10px;background:rgba(0,0,0,.62);padding:5px 9px;border:1px solid rgba(255,209,102,.35);border-radius:5px;font-size:11px;color:#ffd166}
+  canvas{width:100%;height:100%;object-fit:contain;image-rendering:auto}
+  .hud{position:fixed;left:10px;bottom:10px;background:rgba(0,0,0,.65);padding:5px 9px;border:1px solid rgba(255,209,102,.35);border-radius:5px;font-size:11px;color:#ffd166}
   </style></head><body>
   <canvas id="c" width="${w}" height="${h}"></canvas>
-  <div class="hud">D-Render · ${isPs3 ? "PS3 Semi-Realistis" : "PS1 Photo-Bashed"} · Ketuk/drag untuk lihat sekitar</div>
+  <div class="hud">D-Render 3D · ${isPs3 ? "PS3 Semi-Realistis" : "PS1 Photo-Bashed"} · Drag untuk putar kamera 3D</div>
   <script>
   const c=document.getElementById('c'),x=c.getContext('2d'),W=c.width,H=c.height;
   const faceUrl=${safeFace};
-  let faceImg=null;
-  if(faceUrl){faceImg=new Image();faceImg.src=faceUrl;}
-  let t=0,pan=0,drag=false,lx=0;
+  let faceImg=null; if(faceUrl){faceImg=new Image();faceImg.src=faceUrl;}
+  let yaw=0, walkZ=0, t=0, drag=false, lx=0;
   window.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX});
   window.addEventListener('pointerup',()=>drag=false);
-  window.addEventListener('pointermove',e=>{if(drag){pan+=(e.clientX-lx)*0.004;lx=e.clientX}});
+  window.addEventListener('pointermove',e=>{if(drag){yaw+=(e.clientX-lx)*0.005; lx=e.clientX;}});
+
+  // True 3D perspective camera projection
+  function proj(vx,vy,vz){
+    const cx=Math.sin(yaw)*0.4, cz=-4.6+Math.sin(t*0.8)*0.25;
+    const dx=vx-cx, dy=vy-1.25, dz=vz-cz;
+    const cos=Math.cos(-yaw*0.55), sin=Math.sin(-yaw*0.55);
+    const rx=dx*cos-dz*sin, rz=dx*sin+dz*cos;
+    if(rz<=0.25) return null;
+    const f=(H*1.12)/rz;
+    return [W*0.5 + rx*f, H*0.52 - dy*f, rz];
+  }
+  function poly(pts,fill,stroke){
+    const pp=pts.map(p=>proj(p[0],p[1],p[2]));
+    if(pp.some(p=>!p)) return;
+    x.beginPath(); x.moveTo(pp[0][0],pp[0][1]);
+    for(let i=1;i<pp.length;i++) x.lineTo(pp[i][0],pp[i][1]);
+    x.closePath(); x.fillStyle=fill; x.fill();
+    if(stroke){x.strokeStyle=stroke; x.lineWidth=isPs3?1.2:0.7; x.stroke();}
+  }
+  function box(cx,cy,cz,sx,sy,sz,cols){
+    const hx=sx/2,hy=sy/2,hz=sz/2;
+    const f=[
+      [[cx-hx,cy-hy,cz-hz],[cx+hx,cy-hy,cz-hz],[cx+hx,cy+hy,cz-hz],[cx-hx,cy+hy,cz-hz]], // front
+      [[cx+hx,cy-hy,cz-hz],[cx+hx,cy-hy,cz+hz],[cx+hx,cy+hy,cz+hz],[cx+hx,cy+hy,cz-hz]], // right
+      [[cx-hx,cy-hy,cz+hz],[cx-hx,cy-hy,cz-hz],[cx-hx,cy+hy,cz-hz],[cx-hx,cy+hy,cz+hz]], // left
+      [[cx-hx,cy+hy,cz-hz],[cx+hx,cy+hy,cz-hz],[cx+hx,cy+hy,cz+hz],[cx-hx,cy+hy,cz+hz]], // top
+    ];
+    poly(f[1],cols[1]); poly(f[2],cols[1]); poly(f[3],cols[2]); poly(f[0],cols[0]);
+  }
   function draw(){
-    t+=0.025; const px=Math.sin(t*0.35)*14 + pan*60;
-    // Dusk sky gradient
-    const g=x.createLinearGradient(0,0,0,H);
-    g.addColorStop(0,'#2b2238'); g.addColorStop(0.52,'#9c4e48'); g.addColorStop(0.68,'#d98d54'); g.addColorStop(1,'#1e1c22');
+    t+=0.025;
+    // Dusk sky
+    const g=x.createLinearGradient(0,0,0,H*0.62);
+    g.addColorStop(0,'#1b1628'); g.addColorStop(0.55,'#7f3f48'); g.addColorStop(1,'#d98750');
     x.fillStyle=g; x.fillRect(0,0,W,H);
-    // Concrete wall + barbed wire
-    x.fillStyle='#5c5b5e'; x.fillRect(0,H*0.44,W,H*0.36);
-    x.fillStyle='#464549';
-    for(let i=0;i<10;i++){x.fillRect(((i*W/8)+px*0.2)%W,H*0.44,2,H*0.36);}
-    x.strokeStyle='#15151a'; x.lineWidth=isPs3?2:1;
-    x.beginPath(); x.moveTo(0,H*0.43); x.lineTo(W,H*0.43); x.stroke();
-    // Orange water tank (Toren Air Oranye)
-    const tx=W*0.74+px*0.35, ty=H*0.24, tw=W*0.11, th=H*0.22;
-    x.fillStyle='#c4511a'; x.fillRect(tx,ty,tw,th);
-    x.fillStyle='#ff7426'; x.fillRect(tx,ty,tw*0.65,th);
-    x.fillStyle='#8c340b'; x.fillRect(tx+tw*0.1,ty-th*0.12,tw*0.8,th*0.12);
-    // Flat banana leaves
-    const lx0=W*0.14+px*0.25;
-    x.fillStyle='#2a5228';
-    x.beginPath(); x.moveTo(lx0,H*0.46); x.lineTo(lx0-W*0.12,H*0.22); x.lineTo(lx0+W*0.04,H*0.38); x.closePath(); x.fill();
-    x.fillStyle='#3b6e32';
-    x.beginPath(); x.moveTo(lx0+W*0.02,H*0.46); x.lineTo(lx0+W*0.15,H*0.20); x.lineTo(lx0+W*0.09,H*0.42); x.closePath(); x.fill();
-    // Power cables
-    x.strokeStyle='#0d0d11'; x.lineWidth=isPs3?2:1;
-    for(let k=0;k<3;k++){
-      x.beginPath(); x.moveTo(0,H*(0.10+k*0.05));
-      x.quadraticCurveTo(W*0.5+px*0.4,H*(0.24+k*0.06),W,H*(0.08+k*0.04)); x.stroke();
+    // Perspective concrete road
+    poly([[-2.6,0,-3.5],[2.6,0,-3.5],[2.6,0,14],[-2.6,0,14]],'#2c282d');
+    for(let z=-2;z<13;z+=1.8){
+      poly([[-2.6,0.01,z],[2.6,0.01,z],[2.6,0.01,z+0.08],[-2.6,0.01,z+0.08]],'#1e1a20');
     }
-    // Ground alley
-    x.fillStyle='#2d2a2e'; x.fillRect(0,H*0.74,W,H*0.26);
-    // Blocky NPC in red shirt
-    const nx=W*0.46+px*0.6, ny=H*0.48+Math.sin(t*2)*1.2;
-    const sc=H/180;
-    x.fillStyle='#9b1c1c'; x.fillRect(nx-11*sc,ny+10*sc,22*sc,30*sc);
-    x.fillStyle='#c92a2a'; x.fillRect(nx-11*sc,ny+10*sc,13*sc,30*sc);
-    x.fillStyle='#22232b'; x.fillRect(nx-9*sc,ny+40*sc,8*sc,22*sc); x.fillRect(nx+1*sc,ny+40*sc,8*sc,22*sc);
-    // NPC Head + Photo Face wrap
-    const hx=nx-9*sc, hy=ny-10*sc, hs=18*sc;
-    x.fillStyle='#d8b298'; x.fillRect(hx,hy,hs,hs);
-    if(faceImg && faceImg.complete){
-      x.drawImage(faceImg,hx+1*sc,hy+1*sc,hs-2*sc,hs-2*sc);
-    } else {
-      x.fillStyle='#1d1714'; x.fillRect(hx,hy,hs,5*sc);
-      x.fillStyle='#111'; x.fillRect(hx+4*sc,hy+7*sc,3*sc,3*sc); x.fillRect(hx+11*sc,hy+7*sc,3*sc,3*sc);
-      x.fillRect(hx+5*sc,hy+13*sc,8*sc,2*sc);
+    // Left & Right 3D receding walls
+    for(let z=-2;z<12;z+=2.8){
+      poly([[-2.6,0,z],[-2.6,0,z+2.8],[-2.6,2.2,z+2.8],[-2.6,2.2,z]],z%5.6<2.8?'#636062':'#545155','#252026');
+      poly([[2.6,0,z],[2.6,0,z+2.8],[2.6,2.2,z+2.8],[2.6,2.2,z]],z%5.6<2.8?'#585458':'#4b474d','#201b21');
     }
-    // PS1 scanlines / PS3 vignette
+    // 3D Orange Water Tank (Toren Air Oranye) on right rooftop
+    box(2.8,2.95,6.2,1.25,1.5,1.25,['#e86220','#a83f0f','#ff8c3a']);
+    box(2.8,3.8,6.2,0.85,0.22,0.85,['#ff9f4d','#c45a18','#ffb76b']);
+    // 3D Flat banana leaves poking over left wall
+    poly([[-2.6,2.05,3.2],[-1.3,3.05,3.5],[-1.5,2.45,3.8]],'#366c2e');
+    poly([[-2.6,2.05,3.6],[-1.6,2.85,4.2],[-2.1,2.25,4.5]],'#2a5424');
+    // Power cables in 3D perspective
+    x.strokeStyle='#0d0d11'; x.lineWidth=isPs3?1.5:1;
+    const p1=proj(-2.6,3.4,1.2), p2=proj(2.6,3.2,8.5);
+    if(p1&&p2){x.beginPath(); x.moveTo(p1[0],p1[1]); x.quadraticCurveTo((p1[0]+p2[0])/2,(p1[1]+p2[1])/2+H*0.1,p2[0],p2[1]); x.stroke();}
+    // NPC ground shadow
+    poly([[-0.45,0.02,1.2],[0.45,0.02,1.2],[0.65,0.02,1.9],[-0.25,0.02,1.9]],'rgba(10,8,14,0.62)');
+    // 3D Blocky Red-Shirt NPC (legs, torso, arms, head)
+    const bob=Math.sin(t*2.4)*0.03;
+    box(-0.14,0.36,1.3,0.22,0.72,0.22,['#252734','#161820','#2d3040']);
+    box(0.14,0.36,1.3,0.22,0.72,0.22,['#20222e','#13141c','#282b3a']);
+    box(0,1.08+bob,1.3,0.62,0.76,0.34,['#c92a2a','#8a1919','#e04343']);
+    box(-0.42,1.04+bob,1.3,0.20,0.62,0.22,['#b02222','#751515','#d13b3b']);
+    box(0.42,1.04+bob,1.3,0.20,0.62,0.22,['#b02222','#751515','#d13b3b']);
+    box(0,1.72+bob,1.3,0.44,0.44,0.42,['#d8b298','#9c7962','#1e1815']);
+    // Wrap uploaded photo face onto 3D NPC head front quad
+    const fTL=proj(-0.21,1.93+bob,1.09), fBR=proj(0.21,1.51+bob,1.09);
+    if(fTL&&fBR){
+      const fw=fBR[0]-fTL[0], fh=fBR[1]-fTL[1];
+      if(faceImg&&faceImg.complete){ x.drawImage(faceImg,fTL[0],fTL[1],fw,fh); }
+      else {
+        x.fillStyle='#1d1714'; x.fillRect(fTL[0],fTL[1],fw,fh*0.28);
+        x.fillStyle='#111'; x.fillRect(fTL[0]+fw*0.2,fTL[1]+fh*0.42,fw*0.16,fh*0.16);
+        x.fillRect(fTL[0]+fw*0.64,fTL[1]+fh*0.42,fw*0.16,fh*0.16);
+        x.fillRect(fTL[0]+fw*0.32,fTL[1]+fh*0.74,fw*0.36,fh*0.09);
+      }
+    }
     if(!isPs3){
-      x.fillStyle='rgba(0,0,0,0.12)';
+      x.fillStyle='rgba(0,0,0,0.035)';
       for(let y=0;y<H;y+=2) x.fillRect(0,y,W,1);
     } else {
       const vg=x.createRadialGradient(W/2,H/2,W*0.2,W/2,H/2,W*0.65);
-      vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.52)');
+      vg.addColorStop(0,'rgba(0,0,0,0)'); vg.addColorStop(1,'rgba(0,0,0,0.48)');
       x.fillStyle=vg; x.fillRect(0,0,W,H);
     }
     requestAnimationFrame(draw);
   }
   draw();
   <\/script></body></html>`;
+}
+
+let activeAppType = "game";
+
+function buildShopPreviewHtml() {
+  let products = [];
+  let cfg = { appName: "Toko LyzG", whatsapp: "6281234567890" };
+  try { products = JSON.parse(vfs.files["src/products.json"] || "[]"); } catch {}
+  try { cfg = Object.assign(cfg, JSON.parse(vfs.files["src/app.config.json"] || "{}")); } catch {}
+  const safeProducts = JSON.stringify(products);
+  const safeCfg = JSON.stringify(cfg);
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;background:#0f1219;color:#f1f5f9;padding:12px}
+  header{display:flex;justify-content:space-between;align-items:center;padding-bottom:10px;border-bottom:1px solid #242c3e;margin-bottom:12px}
+  h1{margin:0;font-size:17px;color:#ffd166}
+  .pill{background:#ff5b36;color:#fff;padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+  .card{background:#171d2b;border:1px solid #252f44;border-radius:10px;padding:10px}
+  .name{font-weight:700;font-size:13px}.meta{font-size:11px;color:#94a3b8;margin:4px 0}
+  .price{font-size:13px;font-weight:800;color:#2ecc71;margin-bottom:8px}
+  button{cursor:pointer;border:none;border-radius:7px;padding:6px 10px;font-weight:700;font-size:11px}
+  .add{width:100%;background:#ff5b36;color:#fff}
+  .cart{margin-top:14px;background:#131824;border:1px solid #252f44;border-radius:10px;padding:10px}
+  .row{display:flex;justify-content:space-between;align-items:center;font-size:12px;margin:4px 0}
+  .wa{width:100%;margin-top:8px;background:#22c55e;color:#052e16;padding:8px;font-size:12px}
+  </style></head><body>
+  <header><h1>🛒 ${cfg.appName}</h1><span class="pill" id="cnt">0 item</span></header>
+  <div class="grid" id="grid"></div>
+  <div class="cart"><div class="row"><strong>Keranjang Belanja</strong><strong id="tot">Rp0</strong></div><div id="items" style="font-size:11px;color:#94a3b8">Belum ada item.</div>
+  <button class="wa" onclick="checkout()">Pesan via WhatsApp</button></div>
+  <script>
+  const products=${safeProducts}, cfg=${safeCfg}; const cart={};
+  const fmt=n=>'Rp'+Number(n||0).toLocaleString('id-ID');
+  function render(){
+    document.getElementById('grid').innerHTML=products.map(p=>'<div class="card"><div class="name">'+p.name+'</div><div class="meta">'+p.cat+' · Stok '+p.stock+'</div><div class="price">'+fmt(p.price)+'</div><button class="add" onclick="add('+p.id+')">+ Keranjang</button></div>').join('');
+    let total=0, qty=0, lines=[];
+    Object.entries(cart).forEach(([id,q])=>{const p=products.find(x=>x.id==id); if(!p)return; total+=p.price*q; qty+=q; lines.push(p.name+' x'+q+' ('+fmt(p.price*q)+')');});
+    document.getElementById('cnt').textContent=qty+' item';
+    document.getElementById('tot').textContent=fmt(total);
+    document.getElementById('items').innerHTML=lines.length?lines.join('<br>'):'Belum ada item.';
+  }
+  function add(id){cart[id]=(cart[id]||0)+1; render();}
+  function checkout(){
+    const lines=Object.entries(cart).map(([id,q])=>{const p=products.find(x=>x.id==id); return '- '+p.name+' x'+q;}).join('%0A');
+    if(!lines){alert('Keranjang masih kosong!');return;}
+    window.open('https://wa.me/'+(cfg.whatsapp||'')+'?text=Halo%20'+encodeURIComponent(cfg.appName)+',%20saya%20mau%20pesan:%0A'+lines,'_blank');
+  }
+  render();
+  <\/script></body></html>`;
+}
+
+function buildUtilityPreviewHtml() {
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;background:#0f1219;color:#f1f5f9;display:grid;place-items:center;min-height:100vh;padding:12px}
+  .box{width:min(380px,95%);background:#171d2b;border:1px solid #252f44;border-radius:12px;padding:14px}
+  h2{margin:0 0 10px;font-size:15px;color:#ffd166}
+  label{display:block;font-size:11px;color:#94a3b8;margin-top:8px}
+  input{width:100%;margin-top:3px;padding:7px 9px;border-radius:7px;border:1px solid #2a344b;background:#0d1017;color:#fff;font-size:12px}
+  .res{margin-top:12px;padding:10px;background:#111622;border-radius:8px;font-size:12px;border:1px solid #252f44}
+  .res strong{color:#2ecc71;font-size:14px}
+  </style></head><body><div class="box">
+  <h2>🧰 Kalkulator HPP &amp; Margin Usaha</h2>
+  <label>Modal / HPP per Item (Rp)</label><input id="cost" type="number" value="10000" oninput="calc()">
+  <label>Harga Jual (Rp)</label><input id="sell" type="number" value="18000" oninput="calc()">
+  <label>Target Terjual (pcs)</label><input id="qty" type="number" value="50" oninput="calc()">
+  <div class="res" id="out"></div></div>
+  <script>
+  const fmt=n=>'Rp'+Math.round(n).toLocaleString('id-ID');
+  function calc(){
+    const c=+document.getElementById('cost').value||0, s=+document.getElementById('sell').value||0, q=+document.getElementById('qty').value||0;
+    const profit=s-c, margin=s>0?(profit/s*100):0, total=profit*q;
+    document.getElementById('out').innerHTML='Laba per item: <strong>'+fmt(profit)+'</strong> ('+margin.toFixed(1)+'%)<br>Estimasi laba '+q+' pcs: <strong>'+fmt(total)+'</strong>';
+  }
+  calc();
+  <\/script></body></html>`;
+}
+
+function buildLandingPreviewHtml() {
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+  body{margin:0;font-family:system-ui,sans-serif;background:radial-gradient(circle at top,#2b1713,#0d0f14 55%);color:#fff;padding:24px 16px;text-align:center}
+  .badge{display:inline-block;padding:4px 10px;border-radius:99px;background:rgba(255,91,54,.2);color:#ffd166;font-size:11px;font-weight:700}
+  h1{font-size:26px;margin:12px 0 6px} p{color:#94a3b8;font-size:13px;max-width:440px;margin:0 auto 16px}
+  .btn{display:inline-block;padding:10px 18px;background:#ff5b36;color:#fff;border-radius:9px;text-decoration:none;font-weight:700;font-size:13px}
+  </style></head><body>
+  <span class="badge">Bio Link &amp; Promo Usaha</span>
+  <h1>Usaha Kamu di Sini</h1>
+  <p>Template landing page cepat &amp; ringan siap diubah lewat D-Render v0.4 untuk jualan, jasa, atau katalog produk.</p>
+  <a class="btn" href="#">Hubungi via WhatsApp</a>
+  </body></html>`;
+}
+
+function switchAppType(type) {
+  activeAppType = type;
+  const sel = document.getElementById("appTypeSelect");
+  if (sel) sel.value = type;
+  const names = { game: "Game 3D", shop: "APK Jualan / Kasir", utility: "APK Tools / Utilitas", landing: "Landing Page" };
+  document.getElementById("statusMsg").textContent = "Tipe: " + (names[type] || type);
+  if (type === "shop") {
+    addChat("ai", "Mode beralih ke **APK Jualan / Kasir**! Edit daftar barang di `src/products.json` dan no WhatsApp di `src/app.config.json`.");
+    openPreviewTab();
+  } else if (type === "utility") {
+    addChat("ai", "Mode beralih ke **APK Tools / Utilitas**! Preview Kalkulator HPP & Margin sudah siap.");
+    openPreviewTab();
+  } else if (type === "landing") {
+    addChat("ai", "Mode beralih ke **Landing Page / Bio**! Siap dikembangkan untuk promosi usaha.");
+    openPreviewTab();
+  } else {
+    openPreviewTab();
+  }
 }
 
 // Render Explorer Tree
@@ -801,10 +968,21 @@ function closeTab(path) {
 
 function reloadPreview() {
   const frame = document.getElementById("previewFrame");
-  frame.srcdoc = buildDemoGameHtml(selectedTier, npcFaceDataUrl);
-  document.getElementById("previewInfo").textContent =
-    `Live Preview · ${selectedTier === "ps3_semi" ? "PS3 Semi-Realistis (150 Koin)" : "PS1 Photo-Bashed (0 Koin)"}` +
-    (npcFaceDataUrl ? " · Foto NPC Aktif" : "");
+  if (activeAppType === "shop") {
+    frame.srcdoc = buildShopPreviewHtml();
+    document.getElementById("previewInfo").textContent = "Live Preview · APK Jualan / Kasir (Edit src/products.json)";
+  } else if (activeAppType === "utility") {
+    frame.srcdoc = buildUtilityPreviewHtml();
+    document.getElementById("previewInfo").textContent = "Live Preview · APK Tools (Kalkulator HPP & Margin)";
+  } else if (activeAppType === "landing") {
+    frame.srcdoc = buildLandingPreviewHtml();
+    document.getElementById("previewInfo").textContent = "Live Preview · Landing Page / Bio Link";
+  } else {
+    frame.srcdoc = buildDemoGameHtml(selectedTier, npcFaceDataUrl);
+    document.getElementById("previewInfo").textContent =
+      `Live Preview · ${selectedTier === "ps3_semi" ? "PS3 Semi-Realistis (150 Koin)" : "PS1 Photo-Bashed (0 Koin)"}` +
+      (npcFaceDataUrl ? " · Foto NPC Aktif" : "");
+  }
 }
 
 function updateGutter() {
@@ -1050,7 +1228,7 @@ function chooseRender(choice) {
     window.AndroidBridge.startBackgroundTask(JSON.stringify({
       mode, slug: "gang_senja", title: "Gang Senja Burik", genre: "Horor Lokal",
       story: vfs.files["naskah.txt"] || "", script: vfs.files["naskah.txt"] || "",
-      styleTier: tier, faceUrl: npcFaceDataUrl,
+      styleTier: tier, appType: activeAppType, faceUrl: npcFaceDataUrl,
       baseUrl: cfg.baseUrl || "", apiKey: cfg.apiKey || "", model: cfg.model || "",
       currentHtml: buildDemoGameHtml(tier, npcFaceDataUrl)
     }));
@@ -1075,7 +1253,11 @@ function addChat(role, text) {
 }
 function clearChat() { document.getElementById("chatLog").innerHTML = ""; }
 function quickAi(action) {
-  if (action === "script") {
+  if (action === "shop") {
+    switchAppType("shop"); openFileTab("src/products.json");
+  } else if (action === "utility") {
+    switchAppType("utility");
+  } else if (action === "script") {
     addChat("user", "Buatkan naskah game horor lokal baru.");
     const s = `[INTRO]\nHujan rintik turun di musala tua belakang gang. Lampu neon berkedip kehijauan.\n\n[NPC]\nPenjaga warung kopi menatap layar TV tabung.\nDialog: "Kalau dengar suara sendal lewat, jangan dibuka pintunya."\n\n[TWIST]\nToren air oranye di atap rumah sebelah berbunyi seperti diketuk dari dalam.\n\n[ENDING]\nKamera zoom-in ke wajah NPC yang berubah kaku — cut to black.`;
     vfs.files["naskah.txt"] = s;
@@ -1095,7 +1277,13 @@ function sendChat() {
   if (!q) return;
   inp.value = "";
   addChat("user", q);
-  if (/naskah|cerita|script/i.test(q)) {
+  if (/jualan|toko|kasir|produk|olshop|shop/i.test(q)) {
+    switchAppType("shop");
+  } else if (/tools|util|kalkulator|hpp|margin/i.test(q)) {
+    switchAppType("utility");
+  } else if (/landing|bio|profil/i.test(q)) {
+    switchAppType("landing");
+  } else if (/naskah|cerita|script/i.test(q)) {
     quickAi("script");
   } else if (/ps3|semi/i.test(q)) {
     chooseRender("ps3");
@@ -1116,7 +1304,7 @@ renderPlugins();
 renderTabs();
 renderExplorer();
 openPreviewTab();
-addChat("ai", "Halo LyzG! Selamat datang di D-Render Studio v0.3 (Landscape IDE). Buka Explorer 📁 untuk lihat folder & file, menu Plugins 🧩 untuk atur shader, atau tekan tombol cepat di atas.");
+addChat("ai", "Halo LyzG! D-Render Studio v0.5 sekarang bisa bikin Game 3D, APK Jualan/Kasir, APK Tools, & Landing Page! Pilih tipe di dropdown atas atau klik chip cepat.");
 </script>
 </body>
 </html>

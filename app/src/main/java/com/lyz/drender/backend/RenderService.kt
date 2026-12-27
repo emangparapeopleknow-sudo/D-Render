@@ -30,6 +30,7 @@ class RenderService : Service() {
         const val EXTRA_SCRIPT = "script"
         const val EXTRA_CONTROLS = "controls"
         const val EXTRA_STYLE_TIER = "style_tier"
+        const val EXTRA_APP_TYPE = "app_type"
         const val EXTRA_FACE_URL = "face_url"
         const val EXTRA_BASE_URL = "base_url"
         const val EXTRA_API_KEY = "api_key"
@@ -97,10 +98,10 @@ class RenderService : Service() {
             - Tetap jaga performa agar stabil di WebView Android.
         """.trimIndent()
         else -> """
-            GAYA VISUAL WAJIB: PS1 Photo-Bashed Lokal Indonesia (BUKAN PS2 glossy).
-            - Model karakter/bangunan super low-poly, kaku, dan tegas (bahu kotak, daun pisang pipih, tembok semen kotak + kawat berduri).
-            - Tekstur seperti foto asli resolusi rendah yang di-pixelate (Nearest-Neighbor / image-rendering: pixelated).
-            - Atmosfer khas Indonesia: langit senja berawan pixelate, toren air oranye di atap rumah, kabel listrik hitam melintang.
+            GAYA VISUAL WAJIB: PS1/Retro 3D Photo-Bashed Lokal Indonesia (halus, JANGAN terlalu pixel/pecah).
+            - Kamera eye-level di dalam gang sempit berperspektif 3D kuat (tembok semen kiri-kanan + kawat berduri berkarat, rumah atap segitiga + toren air oranye, daun pisang mencuat, kabel listrik hitam melintang).
+            - Model karakter/bangunan low-poly kaku (bahu tegas, wajah bersudut) dengan tekstur foto asli yang tetap terbaca jelas & cukup halus (hindari pixelation kasar berlebihan).
+            - Langit senja biru-kusam berawan oranye hangat dengan shading flat natural.
         """.trimIndent()
     }
 
@@ -113,6 +114,7 @@ class RenderService : Service() {
         val script = intent.getStringExtra(EXTRA_SCRIPT) ?: ""
         val controls = intent.getStringExtra(EXTRA_CONTROLS) ?: "D-pad sentuh + tombol aksi"
         val styleTier = intent.getStringExtra(EXTRA_STYLE_TIER) ?: "ps1_photobash"
+        val appType = intent.getStringExtra(EXTRA_APP_TYPE) ?: "game"
         val faceUrl = intent.getStringExtra(EXTRA_FACE_URL) ?: ""
         val baseUrl = intent.getStringExtra(EXTRA_BASE_URL) ?: ""
         val apiKey = intent.getStringExtra(EXTRA_API_KEY) ?: ""
@@ -124,19 +126,39 @@ class RenderService : Service() {
 
         emitProgress(15, if (mode == "audit") "AI sedang memeriksa bug & syntax..." else "Menghubungi AI generator...")
 
-        val sysPrompt = """
-            Kamu adalah pembuat game HTML5 3D untuk layar sentuh Android.
-            Balas HANYA dengan 1 blok kode ```html ... ``` yang berdiri sendiri (single-file HTML/CSS/JS) agar langsung jalan offline di WebView tanpa error CORS.
-            Gunakan Canvas/WebGL native tanpa ketergantungan CDN wajib.
-            Wajib sertakan kontrol sentuh HP (D-pad kiri + tombol aksi kanan) dan SFX Web Audio API sederhana.
-            Wajib sertakan listener window.onerror yang memanggil:
-            if (window.parent) window.parent.postMessage({type:'game_error', message: String(e)}, '*');
-            ${styleDirective(styleTier)}
-        """.trimIndent()
+        val sysPrompt = when (appType) {
+            "shop" -> """
+                Kamu adalah pembuat aplikasi toko online / kasir UMKM HTML5 untuk layar sentuh Android.
+                Balas HANYA dengan 1 blok kode ```html ... ``` single-file offline-ready tanpa CDN wajib.
+                Wajib sertakan: katalog produk responsif, pencarian produk, keranjang belanja (tambah/kurang/hapus), kalkulasi total otomatis, penyimpanan pesanan di localStorage, dan tombol checkout ke WhatsApp (wa.me).
+                Wajib sertakan listener window.onerror yang memanggil:
+                if (window.parent) window.parent.postMessage({type:'game_error', message: String(e)}, '*');
+            """.trimIndent()
+            "utility" -> """
+                Kamu adalah pembuat aplikasi utilitas / tools bisnis HTML5 untuk Android WebView.
+                Balas HANYA dengan 1 blok kode ```html ... ``` single-file offline-ready tanpa CDN wajib.
+                Buat antarmuka modern mobile-friendly, simpan data lokal di localStorage, dan pastikan semua tombol berfungsi tanpa error.
+                Wajib sertakan listener window.onerror yang memanggil:
+                if (window.parent) window.parent.postMessage({type:'game_error', message: String(e)}, '*');
+            """.trimIndent()
+            "landing" -> """
+                Kamu adalah pembuat landing page / bio-link promosi usaha HTML5 single-file responsif.
+                Balas HANYA dengan 1 blok kode ```html ... ``` offline-ready tanpa CDN wajib.
+                Sertakan hero section, layanan/produk unggulan, testimoni/FAQ singkat, dan tombol aksi CTA WhatsApp.
+            """.trimIndent()
+            else -> """
+                Kamu adalah pembuat game HTML5 3D untuk layar sentuh Android.
+                Balas HANYA dengan 1 blok kode ```html ... ``` yang berdiri sendiri (single-file HTML/CSS/JS) agar langsung jalan offline di WebView tanpa error CORS.
+                Gunakan Canvas/WebGL native tanpa ketergantungan CDN wajib.
+                Wajib sertakan kontrol sentuh HP (D-pad kiri + tombol aksi kanan) dan SFX Web Audio API sederhana.
+                Wajib sertakan listener window.onerror yang memanggil:
+                if (window.parent) window.parent.postMessage({type:'game_error', message: String(e)}, '*');
+                ${styleDirective(styleTier)}
+            """.trimIndent()
+        }
 
         val faceNote = if (faceUrl.isNotBlank()) {
-            "
-Pengguna mengunggah foto tekstur wajah NPC. Gunakan placeholder string `__NPC_FACE_DATA_URL__` sebagai src Image wajah karakter utama agar aplikasi otomatis menempelkannya."
+            "\nPengguna mengunggah foto tekstur wajah NPC. Gunakan placeholder string `__NPC_FACE_DATA_URL__` sebagai src Image wajah karakter utama agar aplikasi otomatis menempelkannya."
         } else ""
 
         val userPrompt = if (mode == "audit") {
@@ -149,7 +171,7 @@ Pengguna mengunggah foto tekstur wajah NPC. Gunakan placeholder string `__NPC_FA
             """.trimIndent()
         } else {
             """
-            Buat game baru:
+            Buat proyek baru (Tipe: $appType):
             - Judul: $title
             - Genre: $genre
             - Jalan Cerita: $story
@@ -167,10 +189,7 @@ $script
         if (faceUrl.isNotBlank() && html.contains("__NPC_FACE_DATA_URL__")) {
             html = html.replace("__NPC_FACE_DATA_URL__", faceUrl)
         }
-        store.saveProject(slug, title, genre, (story + "
-
-=== NASKAH ===
-" + script).trim(), styleTier, html)
+        store.saveProject(slug, title, genre, (story + "\n\n=== NASKAH ===\n" + script).trim(), styleTier, html)
 
         emitProgress(100, "Selesai! Siap dimainkan di System WebView.")
         sendBroadcast(

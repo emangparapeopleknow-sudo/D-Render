@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>D-Render Studio v0.10.2</title>
+<title>D-Render Studio v0.10.3</title>
 <style>
   :root {
     --bg-root: #0b0d12;
@@ -397,7 +397,7 @@
   .ctx-item:hover { background: var(--bg-hover); }
   .ctx-item.danger { color: #ff6b6b; }
 
-  /* Strict viewport fit fix (v0.10.2) — never overflow phone screen */
+  /* Strict viewport fit fix (v0.10.3) — never overflow phone screen */
   html, body, .ide, .workbench, .editor-col, .sidebar, .chat-panel {
     max-width: 100vw;
   }
@@ -432,7 +432,7 @@
   <header class="titlebar">
     <div class="tb-left">
       <div class="brand-pill"><span class="brand-dot">D</span> D-Render Studio</div>
-      <span class="tb-chip hide-sm">v0.10.2</span>
+      <span class="tb-chip hide-sm">v0.10.3</span>
     </div>
     <div class="tb-center">
       <select id="appTypeSelect" class="tb-chip" onchange="switchAppType(this.value)" style="cursor:pointer;color:#ffd166;font-weight:700">
@@ -520,7 +520,7 @@
               <option value="gemini">Google Gemini</option>
               <option value="openai">OpenAI</option>
               <option value="groq">Groq (GPT-OSS)</option>
-              <option value="ollama">Ollama Lokal</option>
+              <option value="ollama">Ollama Lokal (Termux :11434)</option>
             </select>
           </div>
           <div class="field">
@@ -535,7 +535,11 @@
             <label>API Key (disimpan lokal di HP)</label>
             <input id="apiKeyInput" type="password" placeholder="Tempel API key kamu..." />
           </div>
-          <button class="mini-btn accent" onclick="saveSettings()">Simpan Pengaturan</button>
+          <div style="display:flex;gap:5px;margin-top:4px">
+            <button class="mini-btn accent" style="flex:1;margin-top:0" onclick="saveSettings()">Simpan</button>
+            <button class="mini-btn" style="flex:1;margin-top:0" onclick="testAiConnection()">🔌 Test AI</button>
+          </div>
+          <div id="aiTestStatus" style="font-size:10px;color:var(--text-mute);margin-top:5px;line-height:1.35;white-space:pre-wrap"></div>
 
           <div class="sb-section">
             <div class="sb-label">Sistem Android</div>
@@ -578,7 +582,7 @@
             </button>
           </div>
           <div class="wl-foot">
-            <button class="tb-btn" onclick="openFileTab('naskah.txt')">📄 Buka naskah.txt</button>
+            <button class="tb-btn" onclick="createStarterScript()">📄 Buat naskah.txt</button>
             <button class="tb-btn" onclick="toggleTerminal()">>_ Buka Terminal</button>
             <button class="tb-btn" onclick="switchSideView('settings', document.querySelector('[data-view=settings]'))">⚙️ Atur DACE Agent</button>
           </div>
@@ -951,20 +955,105 @@ function buildLandingPreviewHtml() {
   </body></html>`;
 }
 
+function ensureFolder(dir) {
+  if (dir && !vfs.folders.includes(dir)) vfs.folders.push(dir);
+}
+
+function scaffoldTemplateFiles(type) {
+  const created = [];
+  if (type === "shop") {
+    ensureFolder("src");
+    if (!vfs.files["src/products.json"]) {
+      vfs.files["src/products.json"] = JSON.stringify([
+        { id: 1, name: "Kopi Susu Gula Aren", price: 15000, stock: 24, cat: "Minuman" },
+        { id: 2, name: "Roti Bakar Cokelat", price: 18000, stock: 12, cat: "Makanan" },
+        { id: 3, name: "Es Teh Manis Jumbo", price: 8000, stock: 40, cat: "Minuman" }
+      ], null, 2) + "\n";
+      created.push("src/products.json");
+    }
+    if (!vfs.files["src/app.config.json"]) {
+      vfs.files["src/app.config.json"] = JSON.stringify({
+        appName: "Toko LyzG",
+        tagline: "Pesan cepat via WhatsApp",
+        whatsapp: "6281234567890",
+        currency: "IDR"
+      }, null, 2) + "\n";
+      created.push("src/app.config.json");
+    }
+    if (!vfs.files["src/main.js"]) {
+      vfs.files["src/main.js"] = "// Logic Keranjang & Checkout WA\nfunction calcTotal(items) {\n  return items.reduce((s, it) => s + it.price * it.qty, 0);\n}\n";
+      created.push("src/main.js");
+    }
+  } else if (type === "utility") {
+    ensureFolder("src");
+    if (!vfs.files["src/calculator.js"]) {
+      vfs.files["src/calculator.js"] = "// Kalkulator HPP & Margin UMKM\nfunction hitungMargin(modal, jual) {\n  const untung = jual - modal;\n  const persen = modal > 0 ? ((untung / modal) * 100).toFixed(1) : 0;\n  return { untung, persen };\n}\n";
+      created.push("src/calculator.js");
+    }
+    if (!vfs.files["src/app.config.json"]) {
+      vfs.files["src/app.config.json"] = JSON.stringify({
+        appName: "Kalkulator HPP & Margin",
+        version: "1.0.0"
+      }, null, 2) + "\n";
+      created.push("src/app.config.json");
+    }
+  } else if (type === "landing") {
+    ensureFolder("src");
+    if (!vfs.files["src/site.config.json"]) {
+      vfs.files["src/site.config.json"] = JSON.stringify({
+        brand: "LyzG Studio",
+        headline: "Bikin Aplikasi & Game 3D dari HP",
+        ctaText: "Hubungi WhatsApp",
+        ctaUrl: "https://wa.me/6281234567890"
+      }, null, 2) + "\n";
+      created.push("src/site.config.json");
+    }
+  } else {
+    ensureFolder("src");
+    if (!vfs.files["naskah.txt"]) {
+      vfs.files["naskah.txt"] = "[INTRO]\nGang sempit saat magrib di dekat toren air oranye.\n\n[NPC]\nPak RT baju merah berdiri kaku.\nDialog: \"Jam segini jangan lewat belakang kebun pisang, Dek.\"\n";
+      created.push("naskah.txt");
+    }
+    if (!vfs.files["src/scene.config.json"]) {
+      vfs.files["src/scene.config.json"] = JSON.stringify({
+        title: "Gang Magrib PS1",
+        style: "PS1 Photo-Bashed",
+        npc: { name: "Pak RT", shirtColor: "#c8322b" },
+        sky: "dusk_sunset"
+      }, null, 2) + "\n";
+      created.push("src/scene.config.json");
+    }
+  }
+  if (created.length) {
+    renderExplorer();
+    scheduleAutoSave("scaffold " + type);
+    created.forEach(f => termPrint("[SCAFFOLD] " + f, "t-ok"));
+  }
+  return created;
+}
+
+function createStarterScript() {
+  const created = scaffoldTemplateFiles("game");
+  openFileTab("naskah.txt");
+  if (created.length) addChat("ai", "✅ File starter dibuat di Explorer: " + created.join(", "));
+}
+
 function switchAppType(type) {
   activeAppType = type;
   const sel = document.getElementById("appTypeSelect");
   if (sel) sel.value = type;
   const names = { game: "Game 3D", shop: "APK Jualan / Kasir", utility: "APK Tools / Utilitas", landing: "Landing Page" };
   document.getElementById("statusMsg").textContent = "Tipe: " + (names[type] || type);
+  const created = scaffoldTemplateFiles(type);
+  const note = created.length ? "\nFile dibuat di Explorer: " + created.join(", ") : "";
   if (type === "shop") {
-    addChat("ai", "Mode beralih ke **APK Jualan / Kasir**! Edit daftar barang di `src/products.json` dan no WhatsApp di `src/app.config.json`.");
+    addChat("ai", "Mode **APK Jualan / Kasir** aktif! Edit barang di src/products.json & WhatsApp di src/app.config.json." + note);
     openPreviewTab();
   } else if (type === "utility") {
-    addChat("ai", "Mode beralih ke **APK Tools / Utilitas**! Preview Kalkulator HPP & Margin sudah siap.");
+    addChat("ai", "Mode **APK Tools / Utilitas** aktif! Kalkulator HPP & Margin siap di Live Preview." + note);
     openPreviewTab();
   } else if (type === "landing") {
-    addChat("ai", "Mode beralih ke **Landing Page / Bio**! Siap dikembangkan untuk promosi usaha.");
+    addChat("ai", "Mode **Landing Page / Bio** aktif! Edit isi promo di src/site.config.json." + note);
     openPreviewTab();
   } else {
     openPreviewTab();
@@ -1351,7 +1440,7 @@ function runTermCmd() {
   else if (cmd === "welcome") openWelcomeTab();
   else if (cmd === "save") scheduleAutoSave("manual save");
   else if (cmd === "coins") termPrint("Saldo Koin: " + (getCoins().balance || 0).toLocaleString("id-ID"), "t-ok");
-  else if (cmd === "whoami") termPrint("LyzG · D-Render Studio v0.10.2");
+  else if (cmd === "whoami") termPrint("LyzG · D-Render Studio v0.10.3");
   else if (cmd === "clear" || cmd === "cls") termClear();
   else termPrint("Perintah tidak dikenal: " + cmd + " (ketik 'help')", "t-err");
 }
@@ -1494,6 +1583,8 @@ function renderTabs() {
 }
 
 function openFileTab(path) {
+  if (path === "__WELCOME__") { openWelcomeTab(); return; }
+  if (path === "__PREVIEW__") { openPreviewTab(); return; }
   if (!openTabs.includes(path)) openTabs.push(path);
   activeTab = path;
   document.getElementById("welcomeWrap").classList.add("hidden");
@@ -1529,8 +1620,10 @@ function openPreviewTab() {
 function closeTab(path) {
   openTabs = openTabs.filter(t => t !== path);
   if (activeTab === path) {
-    const next = openTabs[openTabs.length - 1] || "__PREVIEW__";
-    if (next === "__PREVIEW__") openPreviewTab();
+    const fallback = Object.keys(vfs.files).length ? "__PREVIEW__" : "__WELCOME__";
+    const next = openTabs[openTabs.length - 1] || fallback;
+    if (next === "__WELCOME__") openWelcomeTab();
+    else if (next === "__PREVIEW__") openPreviewTab();
     else openFileTab(next);
   } else {
     renderTabs();
@@ -1771,14 +1864,78 @@ function applyProviderPreset() {
     document.getElementById("modelInput").value = map[p][1];
   }
 }
+function normalizeAiBaseUrl(raw) {
+  let u = (raw || "").trim().replace(/\/+$/, "");
+  u = u.replace(/\/chat\/completions$/i, "").replace(/\/+$/, "");
+  if (/:11434(\/|$)/.test(u) && !/\/v1$/i.test(u)) u += "/v1";
+  return u;
+}
+function isOllamaUrl(u) {
+  return /:11434(\/|$)/.test(u || "");
+}
+async function fetchOllamaModels(baseUrl) {
+  try {
+    const origin = normalizeAiBaseUrl(baseUrl).replace(/\/v1$/i, "");
+    const r = await fetch(origin + "/api/tags");
+    if (!r.ok) return [];
+    const j = await r.json();
+    return Array.isArray(j.models) ? j.models.map(m => m.name).filter(Boolean) : [];
+  } catch { return []; }
+}
 function saveSettings() {
-  localStorage.setItem("dr_cfg", JSON.stringify({
+  const norm = normalizeAiBaseUrl(document.getElementById("baseUrlInput").value);
+  document.getElementById("baseUrlInput").value = norm;
+  const cfg = {
     provider: document.getElementById("providerSelect").value,
-    baseUrl: document.getElementById("baseUrlInput").value.trim(),
+    baseUrl: norm,
     model: document.getElementById("modelInput").value.trim(),
     apiKey: document.getElementById("apiKeyInput").value.trim()
-  }));
-  addChat("ai", "Pengaturan BYOK tersimpan di penyimpanan lokal HP.");
+  };
+  localStorage.setItem("dr_cfg", JSON.stringify(cfg));
+  const st = document.getElementById("aiTestStatus");
+  if (st) { st.style.color = "var(--ok)"; st.textContent = "✓ Tersimpan (" + (cfg.model || "model kosong") + ")"; }
+  addChat("ai", "Pengaturan AI tersimpan: " + cfg.baseUrl + " (model: " + (cfg.model || "-") + ").");
+}
+async function testAiConnection() {
+  const st = document.getElementById("aiTestStatus");
+  const baseUrl = normalizeAiBaseUrl(document.getElementById("baseUrlInput").value);
+  document.getElementById("baseUrlInput").value = baseUrl;
+  const model = document.getElementById("modelInput").value.trim();
+  const apiKey = document.getElementById("apiKeyInput").value.trim();
+  if (st) { st.style.color = "var(--text-mute)"; st.textContent = "⏳ Menguji koneksi ke " + baseUrl + "..."; }
+  if (isOllamaUrl(baseUrl)) {
+    const models = await fetchOllamaModels(baseUrl);
+    if (!models.length) {
+      if (st) { st.style.color = "var(--err)"; st.textContent = "✗ Ollama belum terdeteksi di " + baseUrl + " atau belum ada model. Pastikan 'ollama serve' jalan & cek 'ollama list'."; }
+      return;
+    }
+    if (model && !models.includes(model) && !models.includes(model + ":latest")) {
+      if (st) { st.style.color = "var(--warn)"; st.textContent = "⚠ Terhubung, tapi model '" + model + "' tidak ada.\nModel terpasang: " + models.join(", "); }
+      return;
+    }
+    if (!model && models.length) document.getElementById("modelInput").value = models[0];
+    if (st) { st.style.color = "var(--ok)"; st.textContent = "✓ Ollama aktif! Model: " + models.join(", "); }
+    return;
+  }
+  try {
+    const headers = { "Content-Type": "application/json" };
+    if (apiKey) headers["Authorization"] = "Bearer " + apiKey;
+    const res = await fetch(baseUrl + "/chat/completions", {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ model: model || "lyz-dace", messages: [{ role: "user", content: "ping" }], max_tokens: 5 })
+    });
+    const raw = await res.text();
+    if (!res.ok) {
+      let detail = raw.slice(0, 160);
+      try { const j = JSON.parse(raw); detail = j?.error?.message || j?.error || detail; } catch {}
+      if (st) { st.style.color = "var(--err)"; st.textContent = "✗ HTTP " + res.status + ": " + detail; }
+      return;
+    }
+    if (st) { st.style.color = "var(--ok)"; st.textContent = "✓ Koneksi AI berhasil! (HTTP " + res.status + ")"; }
+  } catch (e) {
+    if (st) { st.style.color = "var(--err)"; st.textContent = "✗ Gagal terhubung: " + (e.message || e); }
+  }
 }
 function loadSettings() {
   try {
@@ -1915,13 +2072,14 @@ async function callByokAi(userText) {
   const cfg = JSON.parse(localStorage.getItem("dr_cfg") || "{}");
   const activeCfg = cfg.baseUrl ? cfg : { provider: "dace", baseUrl: "https://ai.lyz-creator.my.id/v1", model: "lyz-dace", apiKey: "" };
   if (!activeCfg.baseUrl) return null;
-  const endpoint = activeCfg.baseUrl.replace(/\/+$/, "") + "/chat/completions";
-  const fileList = Object.keys(vfs.files).sort().join(", ");
-  const folderList = vfs.folders.join(", ");
+  const baseUrl = normalizeAiBaseUrl(activeCfg.baseUrl);
+  const endpoint = baseUrl + "/chat/completions";
+  const fileList = Object.keys(vfs.files).sort().join(", ") || "(kosong)";
+  const folderList = vfs.folders.join(", ") || "(kosong)";
   const activeContext = `Folder Explorer: ${folderList}\nFile Explorer: ${fileList}\nFile aktif (${activeTab}):\n${(vfs.files[activeTab]||"").slice(0,1500)}`;
   const toolGuide = "Kamu PUNYA AKSES LANGSUNG ke Explorer D-Render melalui tag aksi:\n- Buat folder: [[MKDIR:nama_folder]]\n- Tulis/edit file: [[WRITE_FILE:path/file.ext]]\nisi lengkap file\n[[/WRITE_FILE]]\n- Hapus file: [[DELETE_FILE:path/file.ext]]\n- Buka preview: [[OPEN_PREVIEW]]\nGunakan tag tersebut kapan pun user meminta bikin/edit/hapus file di Explorer.";
   const messages = [
-    { role: "system", content: "Kamu adalah AI Assistant di dalam D-Render Studio v0.10.2 (IDE Android by LyzG). Jawab singkat, jelas, Bahasa Indonesia santai.\n" + toolGuide + "\n\n" + activeContext },
+    { role: "system", content: "Kamu adalah AI Assistant di dalam D-Render Studio v0.10.3 (IDE Android by LyzG). Jawab singkat, jelas, Bahasa Indonesia santai.\n" + toolGuide + "\n\n" + activeContext },
     ...chatHistory.slice(-6),
     { role: "user", content: userText }
   ];
@@ -1932,7 +2090,20 @@ async function callByokAi(userText) {
     headers,
     body: JSON.stringify({ model: activeCfg.model || "lyz-dace", messages, temperature: 0.7 })
   });
-  if (!res.ok) throw new Error("HTTP " + res.status + " dari provider AI.");
+  if (!res.ok) {
+    const raw = await res.text().catch(() => "");
+    let detail = raw.slice(0, 180).trim();
+    try { const j = JSON.parse(raw); detail = j?.error?.message || j?.error || detail; } catch {}
+    if (res.status === 404 && isOllamaUrl(baseUrl)) {
+      const models = await fetchOllamaModels(baseUrl);
+      if (models.length) {
+        detail = (detail ? detail + " | " : "") + "Model Ollama terpasang: " + models.join(", ");
+      } else {
+        detail = (detail ? detail + " | " : "") + "Cek 'ollama list' di Termux.";
+      }
+    }
+    throw new Error("HTTP " + res.status + (detail ? " (" + detail + ")" : " dari provider AI."));
+  }
   const data = await res.json();
   return data?.choices?.[0]?.message?.content?.trim() || "(Balasan kosong dari AI)";
 }
@@ -1940,12 +2111,15 @@ async function callByokAi(userText) {
 function localSmartReply(q) {
   const low = q.toLowerCase();
   if (/daftar file|list file|cek explorer|isi explorer|\bls\b/.test(low)) {
-    return "Folder: " + vfs.folders.map(f=>f+"/").join(", ") + "\nFile:\n• " + Object.keys(vfs.files).sort().join("\n• ");
+    const fl = Object.keys(vfs.files).sort();
+    return fl.length
+      ? "Folder: " + (vfs.folders.map(f=>f+"/").join(", ") || "-") + "\nFile:\n• " + fl.join("\n• ")
+      : "Explorer masih kosong. Ketik 'bikin apk jualan', 'bikin game 3d', atau 'buat file src/app.js' untuk langsung membuat file!";
   }
-  const mkMatch = q.match(/buat(?:kan)?\s+file\s+([\w./-]+)/i);
+  const mkMatch = q.match(/buat(?:kan|in)?\s+file\s+([\w./-]+)/i);
   if (mkMatch) {
     const p = mkMatch[1];
-    if (p.includes("/")) { const d = p.split("/")[0]; if (!vfs.folders.includes(d)) vfs.folders.push(d); }
+    if (p.includes("/")) ensureFolder(p.split("/")[0]);
     vfs.files[p] = `// Dibuat oleh AI Explorer\n`;
     openFileTab(p); scheduleAutoSave("AI create " + p);
     return `✅ File "${p}" sudah dibuat di Explorer & dibuka di Editor!`;
@@ -1955,34 +2129,57 @@ function localSmartReply(q) {
     const p = readMatch[1];
     return (p in vfs.files) ? `Isi ${p}:\n` + vfs.files[p].slice(0, 600) : `File "${p}" tidak ada di Explorer.`;
   }
-  if (/apk|html|build|export/.test(low)) {
-    return "D-Render menghasilkan proyek dalam format HTML5 single-file offline (jalan cepat di WebView HP). Untuk dijadikan file .APK asli, ekspor paket proyek lalu build lewat GitHub Actions / Android Studio seperti repo D-Render kamu.";
-  }
-  if (/drag|gerak|kontrol|macet|error|bug|cek/.test(low)) {
-    reloadPreview();
-    return "Sudah gue reload Live Preview & aktifkan kontrol sentuh penuh (touch-action: none, D-pad ▲▼◀▶, tombol Sapa NPC, + drag putar kamera). Coba ketuk tombol '↺' di kanan bawah preview kalau kamera masih miring.";
-  }
   if (/tambah produk|produk baru/.test(low)) {
     try {
+      scaffoldTemplateFiles("shop");
       const arr = JSON.parse(vfs.files["src/products.json"] || "[]");
-      const name = q.replace(/tambah produk/i, "").trim() || "Produk Baru";
+      const name = q.replace(/tambah produk|produk baru/i, "").trim() || "Produk Baru";
       arr.push({ id: arr.length + 1, name, price: 20000, stock: 15, cat: "Umum" });
-      vfs.files["src/products.json"] = JSON.stringify(arr, null, 2);
+      vfs.files["src/products.json"] = JSON.stringify(arr, null, 2) + "\n";
+      renderExplorer(); scheduleAutoSave("tambah produk " + name);
       switchAppType("shop");
-      return `Produk "${name}" (Rp20.000) berhasil ditambahkan ke src/products.json & Live Preview Toko diperbarui!`;
+      return `✅ Produk "${name}" (Rp20.000) berhasil ditambahkan ke src/products.json & Live Preview diperbarui!`;
     } catch { return "Format src/products.json belum valid JSON."; }
   }
-  if (/jualan|toko|kasir|olshop|shop/.test(low)) { switchAppType("shop"); return "Mode APK Jualan aktif! Kamu bisa ketik 'tambah produk Es Kopi' atau edit langsung src/products.json."; }
-  if (/tools|util|kalkulator|hpp|margin/.test(low)) { switchAppType("utility"); return "Mode APK Tools (Kalkulator HPP & Margin) aktif di Live Preview."; }
-  if (/landing|bio|profil/.test(low)) { switchAppType("landing"); return "Mode Landing Page aktif di Live Preview."; }
-  if (/naskah|cerita|script/.test(low)) { quickAi("script"); return null; }
-  if (/ps3|semi/.test(low)) { chooseRender("ps3"); return null; }
-  if (/audit|fix/.test(low)) { chooseRender("audit"); return null; }
-  if (/ps1|render|preview|game/.test(low)) { chooseRender("ps1"); return null; }
-  if (/hai|halo|hi|p\b/.test(low)) {
-    return "Halo LyzG! Mau bikin Game 3D PS1, APK Jualan/Kasir, atau cek file? Untuk obrolan AI bebas penuh, tempel API Key Gemini/Groq/OpenAI di ⚙️ Settings dulu ya.";
+  if (/jualan|toko|kasir|olshop|shop/.test(low)) {
+    const created = scaffoldTemplateFiles("shop");
+    switchAppType("shop");
+    return `✅ Template **APK Jualan / Kasir** siap!${created.length ? " File dibuat: " + created.join(", ") : ""} Ketik 'tambah produk Es Kopi' atau edit src/products.json.`;
   }
-  return "Perintah cepat yang langsung jalan tanpa API Key:\n• 'tambah produk [nama]'\n• 'buatkan naskah'\n• 'cek error' / 'bikin apk jualan'\n• 'ini apk atau html?'\n\nUntuk AI chat bebas (full LLM), isi API Key di menu ⚙️ Settings.";
+  if (/tools|util|kalkulator|hpp|margin/.test(low)) {
+    const created = scaffoldTemplateFiles("utility");
+    switchAppType("utility");
+    return `✅ Template **APK Tools (Kalkulator HPP & Margin)** siap!${created.length ? " File dibuat: " + created.join(", ") : ""}`;
+  }
+  if (/landing|bio|profil/.test(low)) {
+    const created = scaffoldTemplateFiles("landing");
+    switchAppType("landing");
+    return `✅ Template **Landing Page / Bio** siap!${created.length ? " File dibuat: " + created.join(", ") : ""}`;
+  }
+  if (/naskah|cerita|script/.test(low)) {
+    ensureFolder("src");
+    quickAi("script");
+    renderExplorer(); scheduleAutoSave("buat naskah.txt");
+    return null;
+  }
+  if (/ps3|semi/.test(low)) { scaffoldTemplateFiles("game"); chooseRender("ps3"); return null; }
+  if (/audit|fix/.test(low)) { chooseRender("audit"); return null; }
+  if (/ps1|render|preview|game|horor|scene/.test(low)) {
+    const created = scaffoldTemplateFiles("game");
+    chooseRender("ps1");
+    return created.length ? "✅ File game dibuat: " + created.join(", ") : null;
+  }
+  if (/drag|gerak|kontrol|macet|error|bug|cek/.test(low)) {
+    if (Object.keys(vfs.files).length) reloadPreview();
+    return "Sudah dicek! Kontrol sentuh Live Preview (touch-action: none, D-pad ▲▼◀▶, tombol Sapa NPC, + drag putar kamera) aktif. Kalau Explorer masih kosong, ketik 'bikin game 3d' atau 'bikin apk jualan'.";
+  }
+  if (/ini apk atau html|format|export|build|apk atau html/.test(low)) {
+    return "D-Render menghasilkan proyek dalam format HTML5 single-file offline (jalan cepat di WebView HP). Untuk dijadikan file .APK asli, ekspor paket proyek lalu build lewat GitHub Actions / Android Studio seperti repo D-Render kamu.";
+  }
+  if (/hai|halo|hi|p\b/.test(low)) {
+    return "Halo LyzG! Ketik langsung 'bikin apk jualan', 'bikin game 3d', 'bikin kalkulator hpp', atau 'buat file src/app.js' — file otomatis dibuat di Explorer. Untuk chat bebas LLM, cek ⚙️ Settings → 🔌 Test AI.";
+  }
+  return "Perintah cepat yang langsung membuat file di Explorer (tanpa perlu API Key):\n• 'bikin apk jualan' / 'tambah produk [nama]'\n• 'bikin game 3d' / 'buatkan naskah'\n• 'bikin kalkulator hpp' / 'bikin landing page'\n• 'buat file src/app.js'\n\nUntuk AI chat bebas (full LLM), klik ⚙️ Settings → 🔌 Test AI.";
 }
 
 async function sendChat() {
@@ -2041,7 +2238,7 @@ if (!isReturning || Object.keys(vfs.files).length === 0) {
 } else {
   openPreviewTab();
 }
-termPrint("D-Render Studio v0.10.2 Terminal siap. Ketik 'help' untuk daftar perintah.", "t-ok");
+termPrint("D-Render Studio v0.10.3 Terminal siap. Ketik 'help' untuk daftar perintah.", "t-ok");
 if (hadSave) termPrint("[AUTO-SAVE] Workspace terakhir dipulihkan.", "t-ok");
 addChat("ai", "Halo LyzG! Workspace baru masih kosong & semua plugin belum terpasang — buka menu 🧩 Plugins untuk Install fitur yang kamu butuhkan dulu, atau pilih template di tab Welcome.");
 </script>

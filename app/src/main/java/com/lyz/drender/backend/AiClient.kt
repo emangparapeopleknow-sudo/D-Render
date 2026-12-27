@@ -13,7 +13,14 @@ object AiClient {
     )
 
     fun callChat(cfg: Config, systemPrompt: String, userPrompt: String, timeoutMs: Int = 90_000): String {
-        val endpoint = cfg.baseUrl.trim().trimEnd('/') + "/chat/completions"
+        var base = cfg.baseUrl.trim().trimEnd('/')
+        if (base.endsWith("/chat/completions", ignoreCase = true)) {
+            base = base.removeSuffix("/chat/completions").trimEnd('/')
+        }
+        if (base.contains(":11434") && !base.endsWith("/v1", ignoreCase = true)) {
+            base = "$base/v1"
+        }
+        val endpoint = "$base/chat/completions"
         val messages = JSONArray()
             .put(JSONObject().put("role", "system").put("content", systemPrompt))
             .put(JSONObject().put("role", "user").put("content", userPrompt))

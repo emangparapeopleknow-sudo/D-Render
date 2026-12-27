@@ -63,11 +63,11 @@ object AiClient {
     }
 
     fun extractHtml(raw: String): String {
-        val fenced = Regex("```html\s*([\s\S]*?)```", RegexOption.IGNORE_CASE).find(raw)
+        val fenced = Regex("""```html\s*([\s\S]*?)```""", RegexOption.IGNORE_CASE).find(raw)
         if (fenced != null) return fenced.groupValues[1].trim()
-        val anyFence = Regex("```\s*(<!doctype[\s\S]*?</html>)```", RegexOption.IGNORE_CASE).find(raw)
+        val anyFence = Regex("""```\s*(<!doctype[\s\S]*?</html>)```""", RegexOption.IGNORE_CASE).find(raw)
         if (anyFence != null) return anyFence.groupValues[1].trim()
-        val direct = Regex("(<!doctype\s+html[\s\S]*?</html>|<html[\s\S]*?</html>)", RegexOption.IGNORE_CASE).find(raw)
+        val direct = Regex("""(<!doctype\s+html[\s\S]*?</html>|<html[\s\S]*?</html>)""", RegexOption.IGNORE_CASE).find(raw)
         if (direct != null) return direct.groupValues[1].trim()
         return raw.trim()
     }
